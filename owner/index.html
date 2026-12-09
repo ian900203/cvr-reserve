@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; img-src 'none'; base-uri 'none'; form-action 'none'">
+<title>預備金明細｜CVR 校園房地產</title>
+<!--
+  屋主頁：屋主用自己的連結（…/owner/#k=連結碼）打開，只看得到自己那個帳戶。
+  這一頁本身不含任何資料；打開時才用連結碼向公司帳號的小程式（owner-api/）要資料。
+  連結碼放在 # 後面，不會送到這個網站的伺服器。
+-->
+<style>
+:root{
+  --bg:#f4f5f7; --card:#fff; --ink:#1b2430; --mute:#5f6b7a; --line:#e2e6ec;
+  --ok:#17794a; --okbg:#e6f4ec; --low:#a85a00; --lowbg:#fff3df; --owed:#b42318; --owedbg:#fdecea;
+  --unset:#4a5565; --unsetbg:#edf0f4; --brand:#1f4fd1;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif}
+.wrap{max-width:480px;margin:0 auto;padding:16px 14px 28px}
+.brand{color:var(--mute);font-size:13.5px;font-weight:650;letter-spacing:.06em}
+h1{font-size:23px;margin:4px 0 2px}
+.hi{color:var(--mute);font-size:14.5px;margin-bottom:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px}
+.main{border-left:5px solid var(--unset)}
+.main.ok{border-left-color:var(--ok)} .main.low{border-left-color:var(--low)} .main.owed{border-left-color:var(--owed)}
+.prop{font-size:16px;font-weight:650;line-height:1.35}
+.prop span{color:var(--mute);font-weight:400;font-size:13.5px;margin-left:6px}
+.lab{color:var(--mute);font-size:13.5px;margin-top:10px}
+.big{font-size:38px;font-weight:750;line-height:1.15;font-variant-numeric:tabular-nums;word-break:break-all}
+.main.ok .big{color:var(--ok)} .main.low .big{color:var(--low)} .main.owed .big{color:var(--owed)}
+.pill{display:inline-block;border-radius:999px;padding:3px 12px;font-size:13.5px;font-weight:650;margin-top:8px}
+.main.ok .pill{background:var(--okbg);color:var(--ok)} .main.low .pill{background:var(--lowbg);color:var(--low)} .main.owed .pill{background:var(--owedbg);color:var(--owed)}
+.note{font-size:14.5px;margin-top:10px;line-height:1.6}
+.upd{color:var(--mute);font-size:12.5px;margin-top:10px}
+.sec{font-size:15px;font-weight:700;margin:0 2px 8px}
+.tx{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:11px 0;border-top:1px solid var(--line)}
+.list .tx:first-child{border-top:0;padding-top:2px}
+.t{font-size:15.5px;line-height:1.35;word-break:break-word}
+.s{color:var(--mute);font-size:13px;margin-top:2px}
+.a{font-weight:650;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tot .t,.tot .a{font-weight:750}
+.more{display:block;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);color:var(--brand);font:inherit;font-size:14.5px;font-weight:600;padding:12px 0 0;cursor:pointer}
+.empty{color:var(--mute);font-size:14.5px}
+.foot{color:var(--mute);font-size:13px;line-height:1.7;padding:2px 4px}
+.foot b{color:var(--ink)}
+.msg{font-size:15.5px;line-height:1.7}
+.loading{color:var(--mute)}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <div class="brand">CVR 校園房地產</div>
+  <h1>預備金明細</h1>
+  <div id="out" aria-live="polite"><p class="loading">讀取中…</p></div>
+  <noscript><div class="card msg">這一頁需要開啟 JavaScript 才能顯示。</div></noscript>
+</main>
+<script>
+(function () {
+  'use strict';
+  var API = 'https://script.google.com/macros/s/AKfycbzXqsY8hYsoD_nWPId5rrSx54TZQIkJJDhsdz5gAz9s6y2GTSceaMKBF6AqZGiyku4lEA/exec';
+  var SHOW = 5;
+  var out = document.getElementById('out');
+
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined && text !== null) e.textContent = String(text);
+    for (var i = 3; i < arguments.length; i++) if (arguments[i]) e.appendChild(arguments[i]);
+    return e;
+  }
+  function money(n) {
+    var v = Math.abs(Number(n) || 0).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    return (Number(n) < 0 ? '−' : '') + 'US$' + v;
+  }
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function ymdFull(s) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ''); return m ? m[1] + '/' + m[2] + '/' + m[3] : (s || ''); }
+  function ymdShort(s, year) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ''); return m ? (m[1] === year ? m[2] + '/' + m[3] : m[1] + '/' + m[2] + '/' + m[3]) : (s || ''); }
+  function monthText(s) { var m = /^(\d{4})-(\d{1,2})$/.exec(s || ''); return m ? m[1] + ' 年 ' + Number(m[2]) + ' 月' : (s || ''); }
+  function nowText() { var d = new Date(); return d.getFullYear() + '/' + pad(d.getMonth() + 1) + '/' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()); }
+
+  function show(nodes) { out.textContent = ''; nodes.forEach(function (n) { if (n) out.appendChild(n); }); }
+  function problem(text) {
+    show([el('div', 'card msg', text), el('div', 'foot', '有問題請直接找 Lydia。')]);
+  }
+
+  var hit = /(?:^#|&)k=([a-f0-9]{32})(?:&|$)/i.exec(location.hash || '');
+  if (!hit) { problem('這個連結不完整，打不開。請向 Lydia 索取您的連結。'); return; }
+  var key = hit[1].toLowerCase();
+
+  function load() {
+    var ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+    var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 45000);
+    // 連結碼放在送出的內容裡（不放網址上）；不加自訂標頭，瀏覽器就不用先問一次
+    fetch(API, { method: 'POST', body: JSON.stringify({ k: key }), cache: 'no-store', credentials: 'omit', redirect: 'follow', signal: ctrl ? ctrl.signal : undefined })
+      .then(function (res) { if (!res.ok) throw new Error('http ' + res.status); return res.json(); })
+      .then(function (d) {
+        clearTimeout(timer);
+        if (!d || d.ok !== true) {
+          if (d && (d.error === 'invalid' || d.error === 'gone')) problem('這個連結已經失效，打不開了。可能已經換成新的連結，請向 Lydia 索取。');
+          else problem('現在暫時打不開，請過幾分鐘再試一次。如果一直打不開，請告訴 Lydia。');
+          return;
+        }
+        render(d);
+      })
+      .catch(function () {
+        clearTimeout(timer);
+        problem('現在暫時打不開，請過幾分鐘再試一次。如果一直打不開，請告訴 Lydia。');
+      });
+  }
+
+  function itemRow(x, year) {
+    var when = x.date ? ymdShort(x.date, year) : monthText(x.month);
+    var sub = [when, x.group, x.unit].filter(function (v) { return v; }).join('・');
+    return el('div', 'tx', null, el('div', null, null, el('div', 't', x.text), el('div', 's', sub)), el('div', 'a', money(x.amount)));
+  }
+
+  function render(d) {
+    var year = (d.asOf || '').slice(0, 4) || String(new Date().getFullYear());
+    var st = d.anchored ? d.status : 'unset';
+    var hi = el('div', 'hi', (d.ownerName ? d.ownerName + ' 您好，' : '您好，') + '這是您房子的預備金狀況。');
+
+    var prop = el('div', 'prop', d.property);
+    if (d.units && d.units.length) prop.appendChild(el('span', null, d.units.join('、')));
+    var main = el('div', 'card main ' + st, null, prop);
+    if (d.anchored) {
+      main.appendChild(el('div', 'lab', '目前預備金'));
+      main.appendChild(el('div', 'big', money(d.balance)));
+      var pill = st === 'ok' ? '預備金足夠' : st === 'low' ? '低於水位 ' + money(d.threshold) : '已經用完，目前代墊 ' + money(-d.balance);
+      main.appendChild(el('div', 'pill', pill));
+      main.appendChild(el('div', 'note', st === 'ok'
+        ? '目前不用補款。'
+        : '建議補 ' + money(d.suggestedTopUp) + '（補回到 ' + money(d.target) + '）。補款方式 Lydia 會另外跟您聯絡。'));
+    } else {
+      main.appendChild(el('div', 'note', '這間房子的預備金資料還在整理，整理好之後這裡就會顯示餘額。'));
+    }
+    main.appendChild(el('div', 'upd', '更新時間 ' + nowText()));
+
+    var nodes = [hi, main];
+    if (d.anchored) {
+      var items = d.items || [];
+      var list = el('div', 'list');
+      var spend = el('div', 'card', null, el('div', 'sec', '最近從預備金扣的錢'));
+      if (!items.length) {
+        spend.appendChild(el('div', 'empty', '從 ' + ymdFull(d.anchorDate) + ' 到現在，還沒有從預備金扣錢。'));
+      } else {
+        var all = false;
+        var more = items.length > SHOW ? el('button', 'more') : null;
+        var draw = function () {
+          list.textContent = '';
+          items.slice(0, all ? items.length : SHOW).forEach(function (x) { list.appendChild(itemRow(x, year)); });
+          if (more) more.textContent = all ? '收起' : '看全部（共 ' + items.length + ' 筆） ›';
+        };
+        if (more) { more.type = 'button'; more.addEventListener('click', function () { all = !all; draw(); }); }
+        draw();
+        spend.appendChild(list);
+        if (more) spend.appendChild(more);
+      }
+      nodes.push(spend);
+
+      var calc = el('div', 'card', null, el('div', 'sec', '怎麼算出來的'));
+      var rows = el('div', 'list');
+      rows.appendChild(el('div', 'tx', null, el('div', 't', ymdFull(d.anchorDate) + ' 的預備金'), el('div', 'a', money(d.anchorBalance))));
+      rows.appendChild(el('div', 'tx', null, el('div', 't', '之後扣了 ' + (d.deductedCount || 0) + ' 筆'), el('div', 'a', d.deductedTotal ? '−' + money(d.deductedTotal) : money(0))));
+      rows.appendChild(el('div', 'tx tot', null, el('div', 't', '目前預備金'), el('div', 'a', money(d.balance))));
+      calc.appendChild(rows);
+      nodes.push(calc);
+    }
+
+    var foot = el('div', 'foot');
+    foot.appendChild(document.createTextNode('有問題請直接找 '));
+    foot.appendChild(el('b', null, 'Lydia'));
+    foot.appendChild(document.createTextNode('。'));
+    foot.appendChild(el('br'));
+    foot.appendChild(document.createTextNode('這個連結只給您本人，請不要轉傳。'));
+    nodes.push(foot);
+    show(nodes);
+  }
+
+  load();
+})();
+</script>
+</body>
+</html>
