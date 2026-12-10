@@ -10,6 +10,7 @@
 <!--
   屋主頁：屋主用自己的連結（…/owner/#k=連結碼）打開，只看得到自己那個帳戶。
   這一頁本身不含任何資料；打開時才用連結碼向公司帳號的小程式（owner-api/）要資料。
+  給屋主看：目前預備金（有填才有）、近 12 個月支出（合計與各類別）、支出明細（按月份，可依類別篩選；從預備金扣的有標籤）。
   連結碼放在 # 後面，不會送到這個網站的伺服器。
 -->
 <style>
@@ -50,6 +51,24 @@ h1{font-size:23px;margin:4px 0 2px}
 .foot b{color:var(--ink)}
 .msg{font-size:15.5px;line-height:1.7}
 .loading{color:var(--mute)}
+.sumbig{font-size:30px;font-weight:750;line-height:1.15;font-variant-numeric:tabular-nums;word-break:break-all}
+.subline{color:var(--mute);font-size:13.5px;margin-top:2px}
+.cat{margin-top:14px}
+.cat .row{display:flex;justify-content:space-between;gap:12px;font-size:14.5px}
+.cat .row b{font-weight:650;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bar{height:6px;border-radius:3px;background:#e8ecf2;margin:5px 0 11px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--brand);border-radius:3px}
+.chips{display:flex;gap:8px;overflow-x:auto;margin:2px 0 8px;padding-bottom:2px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;font:inherit;font-size:13.5px;border:1px solid var(--line);border-radius:999px;padding:5px 14px;background:#fff;color:var(--mute);cursor:pointer}
+.chip.on{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:650}
+.mon{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:13.5px;font-weight:700;color:var(--mute);margin:10px 0 0;padding:10px 0 0;border-top:2px solid var(--line)}
+.mon.first{border-top:0;margin-top:2px;padding-top:2px}
+button.mon{width:100%;background:none;border-left:0;border-right:0;border-bottom:0;font-family:inherit;text-align:left;cursor:pointer}
+.mon.fold{font-weight:650;padding-bottom:2px}
+.chev{display:inline-block;transition:transform .15s}
+.mon.open .chev{transform:rotate(90deg)}
+.tag{display:inline-block;background:var(--okbg);color:var(--ok);font-size:11.5px;font-weight:700;border-radius:999px;padding:0 8px;margin-left:7px;vertical-align:1px}
 </style>
 </head>
 <body>
@@ -63,7 +82,6 @@ h1{font-size:23px;margin:4px 0 2px}
 (function () {
   'use strict';
   var API = 'https://script.google.com/macros/s/AKfycbzXqsY8hYsoD_nWPId5rrSx54TZQIkJJDhsdz5gAz9s6y2GTSceaMKBF6AqZGiyku4lEA/exec';
-  var SHOW = 5;
   var out = document.getElementById('out');
 
   function el(tag, cls, text) {
@@ -113,16 +131,122 @@ h1{font-size:23px;margin:4px 0 2px}
       });
   }
 
+  var SHOW_MONTHS = 3;   // 支出明細一開始顯示幾個月：最新的展開、其餘折疊；按「看更早的紀錄」再多看
+
+  // 資料端還是舊版（沒有 history）時，退回只列從預備金扣的那幾筆，不會變成空白
+  function historyOf(d) {
+    if (Array.isArray(d.history)) return d.history;
+    return (d.items || []).map(function (x) {
+      return { date: x.date || '', month: x.month || '', ym: String(x.date || x.month || '').slice(0, 7), text: x.text, group: x.group || '其他', tag: x.group || '', unit: x.unit || '', amount: x.amount, counted: true };
+    });
+  }
+
   function itemRow(x, year) {
-    var when = x.date ? ymdShort(x.date, year) : monthText(x.month);
-    var sub = [when, x.group, x.unit].filter(function (v) { return v; }).join('・');
-    return el('div', 'tx', null, el('div', null, null, el('div', 't', x.text), el('div', 's', sub)), el('div', 'a', money(x.amount)));
+    var sub = [x.date ? ymdShort(x.date, year) : '日期未註明', x.tag && x.tag !== x.text ? x.tag : '', x.unit].filter(function (v) { return v; }).join('・');
+    var s = el('div', 's', sub);
+    if (x.counted) s.appendChild(el('span', 'tag', '從預備金扣'));
+    return el('div', 'tx', null, el('div', null, null, el('div', 't', x.text), s), el('div', 'a', money(x.amount)));
+  }
+
+  function summaryCard(sum) {
+    var card = el('div', 'card', null, el('div', 'sec', '近 12 個月支出'));
+    if (!sum.count) { card.appendChild(el('div', 'empty', '近 12 個月沒有支出紀錄。')); return card; }
+    card.appendChild(el('div', 'sumbig', money(sum.total)));
+    card.appendChild(el('div', 'subline', '共 ' + sum.count + ' 筆'));
+    var groups = sum.byGroup || [], max = 0, cat = el('div', 'cat');
+    groups.forEach(function (g) { if (g.total > max) max = g.total; });
+    groups.forEach(function (g) {
+      var fill = el('i');
+      fill.style.width = (max > 0 ? Math.max(2, Math.round(g.total / max * 100)) : 2) + '%';
+      cat.appendChild(el('div', 'row', null, el('span', null, g.group), el('b', null, money(g.total))));
+      cat.appendChild(el('div', 'bar', null, fill));
+    });
+    card.appendChild(cat);
+    return card;
+  }
+
+  function detailCard(d, rows, year) {
+    var card = el('div', 'card', null, el('div', 'sec', '支出明細'));
+    var cats = [], seen = {};
+    function addCat(c) { if (!seen['k' + c]) { seen['k' + c] = true; cats.push(c); } }
+    ((d.historySummary && d.historySummary.byGroup) || []).forEach(function (g) { addCat(g.group); });
+    rows.forEach(function (x) { addCat(x.group); });
+    var filter = '', shown = SHOW_MONTHS, open = {};
+    var chipBar = el('div', 'chips'), chips = [], body = el('div');
+
+    function mark() {
+      chips.forEach(function (c) {
+        var on = c.cat === filter;
+        c.btn.className = 'chip' + (on ? ' on' : '');
+        c.btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+    }
+    function months() {
+      var out = [], at = {};
+      rows.forEach(function (x) {
+        if (filter && x.group !== filter) return;
+        var k = 'k' + (x.ym || '');
+        if (!at.hasOwnProperty(k)) { at[k] = out.length; out.push({ ym: x.ym || '', rows: [], total: 0 }); }
+        var m = out[at[k]];
+        m.rows.push(x);
+        m.total += x.amount;
+      });
+      return out;
+    }
+    function draw() {
+      var was = document.activeElement && document.activeElement.getAttribute ? document.activeElement.getAttribute('data-ym') : null;
+      body.textContent = '';
+      var ms = months();
+      ms.slice(0, shown).forEach(function (m, i) {
+        var label = m.ym ? monthText(m.ym) : '日期未註明';
+        var meta = m.rows.length + ' 筆・' + money(m.total);
+        var isOpen = i === 0 || !!open[m.ym];
+        if (i === 0) {
+          body.appendChild(el('div', 'mon first', null, el('span', null, label), el('span', null, meta)));
+        } else {
+          var head = el('button', 'mon fold' + (isOpen ? ' open' : ''), null, el('span', null, label), el('span', null, meta + ' ', el('span', 'chev', '›')));
+          head.type = 'button';
+          head.setAttribute('data-ym', m.ym);
+          head.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+          head.addEventListener('click', function () { open[m.ym] = !open[m.ym]; draw(); });
+          body.appendChild(head);
+        }
+        if (isOpen) {
+          var list = el('div', 'list');
+          m.rows.forEach(function (x) { list.appendChild(itemRow(x, year)); });
+          body.appendChild(list);
+        }
+      });
+      if (ms.length > shown) {
+        var more = el('button', 'more', '看更早的紀錄 ›');
+        more.type = 'button';
+        more.addEventListener('click', function () { shown = ms.length; draw(); });
+        body.appendChild(more);
+      }
+      if (was !== null) { var again = body.querySelector('[data-ym="' + was + '"]'); if (again) again.focus(); }
+    }
+
+    if (cats.length > 1) {
+      [''].concat(cats).forEach(function (c) {
+        var btn = el('button', 'chip', c || '全部');
+        btn.type = 'button';
+        btn.addEventListener('click', function () { filter = c; shown = SHOW_MONTHS; open = {}; mark(); draw(); });
+        chips.push({ cat: c, btn: btn });
+        chipBar.appendChild(btn);
+      });
+      mark();
+      card.appendChild(chipBar);
+    }
+    card.appendChild(body);
+    draw();
+    return card;
   }
 
   function render(d) {
     var year = (d.asOf || '').slice(0, 4) || String(new Date().getFullYear());
     var st = d.anchored ? d.status : 'unset';
-    var hi = el('div', 'hi', (d.ownerName ? d.ownerName + ' 您好，' : '您好，') + '這是您房子的預備金狀況。');
+    var rows = historyOf(d);
+    var hi = el('div', 'hi', (d.ownerName ? d.ownerName + ' 您好，' : '您好，') + '這是您房子的預備金與支出狀況。');
 
     var prop = el('div', 'prop', d.property);
     if (d.units && d.units.length) prop.appendChild(el('span', null, d.units.join('、')));
@@ -136,39 +260,27 @@ h1{font-size:23px;margin:4px 0 2px}
         ? '目前不用補款。'
         : '建議補 ' + money(d.suggestedTopUp) + '（補回到 ' + money(d.target) + '）。補款方式我們會另外跟您聯絡。'));
     } else {
-      main.appendChild(el('div', 'note', '這間房子的預備金資料還在整理，整理好之後這裡就會顯示餘額。'));
+      main.appendChild(el('div', 'note', rows.length
+        ? '預備金餘額還在整理，整理好之後這裡會顯示餘額。下面是這間房子最近 12 個月的支出。'
+        : '這間房子的預備金資料還在整理，整理好之後這裡就會顯示餘額。'));
     }
     main.appendChild(el('div', 'upd', '更新時間 ' + nowText()));
 
     var nodes = [hi, main];
     if (d.anchored) {
-      var items = d.items || [];
-      var list = el('div', 'list');
-      var spend = el('div', 'card', null, el('div', 'sec', '最近從預備金扣的錢'));
-      if (!items.length) {
-        spend.appendChild(el('div', 'empty', '從 ' + ymdFull(d.anchorDate) + ' 到現在，還沒有從預備金扣錢。'));
-      } else {
-        var all = false;
-        var more = items.length > SHOW ? el('button', 'more') : null;
-        var draw = function () {
-          list.textContent = '';
-          items.slice(0, all ? items.length : SHOW).forEach(function (x) { list.appendChild(itemRow(x, year)); });
-          if (more) more.textContent = all ? '收起' : '看全部（共 ' + items.length + ' 筆） ›';
-        };
-        if (more) { more.type = 'button'; more.addEventListener('click', function () { all = !all; draw(); }); }
-        draw();
-        spend.appendChild(list);
-        if (more) spend.appendChild(more);
-      }
-      nodes.push(spend);
-
       var calc = el('div', 'card', null, el('div', 'sec', '怎麼算出來的'));
-      var rows = el('div', 'list');
-      rows.appendChild(el('div', 'tx', null, el('div', 't', ymdFull(d.anchorDate) + ' 的預備金'), el('div', 'a', money(d.anchorBalance))));
-      rows.appendChild(el('div', 'tx', null, el('div', 't', '之後扣了 ' + (d.deductedCount || 0) + ' 筆'), el('div', 'a', d.deductedTotal ? '−' + money(d.deductedTotal) : money(0))));
-      rows.appendChild(el('div', 'tx tot', null, el('div', 't', '目前預備金'), el('div', 'a', money(d.balance))));
-      calc.appendChild(rows);
+      var calcRows = el('div', 'list');
+      calcRows.appendChild(el('div', 'tx', null, el('div', 't', ymdFull(d.anchorDate) + ' 的預備金'), el('div', 'a', money(d.anchorBalance))));
+      calcRows.appendChild(el('div', 'tx', null, el('div', 't', '之後扣了 ' + (d.deductedCount || 0) + ' 筆'), el('div', 'a', d.deductedTotal ? '−' + money(d.deductedTotal) : money(0))));
+      calcRows.appendChild(el('div', 'tx tot', null, el('div', 't', '目前預備金'), el('div', 'a', money(d.balance))));
+      calc.appendChild(calcRows);
       nodes.push(calc);
+    }
+    if (rows.length) {
+      if (d.historySummary) nodes.push(summaryCard(d.historySummary));
+      nodes.push(detailCard(d, rows, year));
+    } else if (d.anchored) {
+      nodes.push(el('div', 'card', null, el('div', 'sec', '支出明細'), el('div', 'empty', '從 ' + ymdFull(d.anchorDate) + ' 到現在，還沒有從預備金扣錢。')));
     }
 
     var foot = el('div', 'foot');
