@@ -38,6 +38,13 @@ h1{font-size:23px;margin:4px 0 2px}
 .main.ok .pill{background:var(--okbg);color:var(--ok)} .main.low .pill{background:var(--lowbg);color:var(--low)} .main.owed .pill{background:var(--owedbg);color:var(--owed)}
 .note{font-size:14.5px;margin-top:10px;line-height:1.6}
 .upd{color:var(--mute);font-size:12.5px;margin-top:10px}
+.meter{position:relative;height:9px;background:#e9edf2;border-radius:6px;margin-top:14px}
+.meter i{position:absolute;left:0;top:0;bottom:0;border-radius:6px;background:var(--ok)}
+.main.low .meter i{background:var(--low)} .main.owed .meter i{background:var(--owed)}
+.meter u{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink);opacity:.6}
+.mlab{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;color:var(--mute);margin-top:4px}
+.mlab b{font-weight:650}
+.main.low .mlab b{color:var(--low)} .main.owed .mlab b{color:var(--owed)}
 .sec{font-size:15px;font-weight:700;margin:0 2px 8px}
 .tx{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:11px 0;border-top:1px solid var(--line)}
 .list .tx:first-child{border-top:0;padding-top:2px}
@@ -245,6 +252,17 @@ button.mon{width:100%;background:none;border-left:0;border-right:0;border-bottom
     return card;
   }
 
+  // 水位線：填色＝目前預備金佔「補回到」金額的比例，黑色小刻度＝水位（低於它就要補）。
+  function levelGauge(d) {
+    var target = Number(d.target), threshold = Number(d.threshold) || 0, bal = Number(d.balance);
+    if (!(target > 0) || isNaN(bal)) return null;
+    var line = el('div', 'meter', null, el('i'), el('u'));
+    line.setAttribute('aria-hidden', 'true');
+    line.firstChild.style.width = (Math.max(0, Math.min(1, bal / target)) * 100).toFixed(1) + '%';
+    line.lastChild.style.left = (Math.max(0, Math.min(1, threshold / target)) * 100).toFixed(1) + '%';
+    return { line: line, labels: el('div', 'mlab', null, el('span', null, '水位 ' + money(threshold)), el('b', null, '補到 ' + money(target))) };
+  }
+
   function render(d) {
     var year = (d.asOf || '').slice(0, 4) || String(new Date().getFullYear());
     var st = d.anchored ? d.status : 'unset';
@@ -259,6 +277,8 @@ button.mon{width:100%;background:none;border-left:0;border-right:0;border-bottom
       main.appendChild(el('div', 'big', money(d.balance)));
       var pill = st === 'ok' ? '預備金足夠' : st === 'low' ? '低於水位 ' + money(d.threshold) : '已經用完，目前代墊 ' + money(-d.balance);
       main.appendChild(el('div', 'pill', pill));
+      var gauge = levelGauge(d);
+      if (gauge) { main.appendChild(gauge.line); main.appendChild(gauge.labels); }
       main.appendChild(el('div', 'note', st === 'ok'
         ? '目前不用補款。'
         : '建議補 ' + money(d.suggestedTopUp) + '（補回到 ' + money(d.target) + '）。補款方式我們會另外跟您聯絡。'));
