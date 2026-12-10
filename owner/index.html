@@ -10,7 +10,8 @@
 <!--
   屋主頁：屋主用自己的連結（…/owner/#k=連結碼）打開，只看得到自己那個帳戶。
   這一頁本身不含任何資料；打開時才用連結碼向公司帳號的小程式（owner-api/）要資料。
-  給屋主看：目前預備金（有填才有）、近 12 個月支出（合計與各類別）、支出明細（按月份，可依類別篩選；從預備金扣的有標籤）。
+  給屋主看：預備金餘額（有填才有）、近 12 個月支出（合計與各類別）、支出明細（按月份，可依類別篩選；從預備金付的標「預備金支付」）。
+  用字是正式的對帳單寫法（2026-12-11 Ian：「一般正式的哪會寫這樣」）。
   連結碼放在 # 後面，不會送到這個網站的伺服器。
 -->
 <style>
@@ -86,7 +87,7 @@ button.mon{width:100%;background:none;border-left:0;border-right:0;border-bottom
   <div class="brand">Campus Vacation Rental 校園房地產</div>
   <h1>預備金明細</h1>
   <div id="out" aria-live="polite"><p class="loading">讀取中…</p></div>
-  <noscript><div class="card msg">這一頁需要開啟 JavaScript 才能顯示。</div></noscript>
+  <noscript><div class="card msg">此頁面需要開啟 JavaScript 才能顯示。</div></noscript>
 </main>
 <script>
 (function () {
@@ -113,11 +114,11 @@ button.mon{width:100%;background:none;border-left:0;border-right:0;border-bottom
 
   function show(nodes) { out.textContent = ''; nodes.forEach(function (n) { if (n) out.appendChild(n); }); }
   function problem(text) {
-    show([el('div', 'card msg', text), el('div', 'foot', '有問題請聯絡 Campus Vacation Rental 團隊。')]);
+    show([el('div', 'card msg', text), el('div', 'foot', '如有疑問，請聯絡 Campus Vacation Rental 團隊。')]);
   }
 
   var hit = /(?:^#|&)k=([a-f0-9]{32})(?:&|$)/i.exec(location.hash || '');
-  if (!hit) { problem('這個連結不完整，打不開。請向 Campus Vacation Rental 團隊索取您的連結。'); return; }
+  if (!hit) { problem('此連結不完整，無法開啟。請向 Campus Vacation Rental 團隊索取您的連結。'); return; }
   var key = hit[1].toLowerCase();
 
   function load() {
@@ -129,15 +130,15 @@ button.mon{width:100%;background:none;border-left:0;border-right:0;border-bottom
       .then(function (d) {
         clearTimeout(timer);
         if (!d || d.ok !== true) {
-          if (d && (d.error === 'invalid' || d.error === 'gone')) problem('這個連結已經失效，打不開了。可能已經換成新的連結，請向 Campus Vacation Rental 團隊索取。');
-          else problem('現在暫時打不開，請過幾分鐘再試一次。如果一直打不開，請聯絡 Campus Vacation Rental 團隊。');
+          if (d && (d.error === 'invalid' || d.error === 'gone')) problem('此連結已失效，可能已更換為新連結。請向 Campus Vacation Rental 團隊索取。');
+          else problem('目前暫時無法開啟，請稍後再試。如持續無法開啟，請聯絡 Campus Vacation Rental 團隊。');
           return;
         }
         render(d);
       })
       .catch(function () {
         clearTimeout(timer);
-        problem('現在暫時打不開，請過幾分鐘再試一次。如果一直打不開，請聯絡 Campus Vacation Rental 團隊。');
+        problem('目前暫時無法開啟，請稍後再試。如持續無法開啟，請聯絡 Campus Vacation Rental 團隊。');
       });
   }
 
@@ -154,13 +155,13 @@ button.mon{width:100%;background:none;border-left:0;border-right:0;border-bottom
   function itemRow(x, year) {
     var sub = [x.date ? ymdShort(x.date, year) : '日期未註明', x.tag && x.tag !== x.text ? x.tag : '', x.unit].filter(function (v) { return v; }).join('・');
     var s = el('div', 's', sub);
-    if (x.counted) s.appendChild(el('span', 'tag', '從預備金扣'));
+    if (x.counted) s.appendChild(el('span', 'tag', '預備金支付'));
     return el('div', 'tx', null, el('div', null, null, el('div', 't', x.text), s), el('div', 'a', money(x.amount)));
   }
 
   function summaryCard(sum) {
     var card = el('div', 'card', null, el('div', 'sec', '近 12 個月支出'));
-    if (!sum.count) { card.appendChild(el('div', 'empty', '近 12 個月沒有支出紀錄。')); return card; }
+    if (!sum.count) { card.appendChild(el('div', 'empty', '近 12 個月無支出紀錄。')); return card; }
     card.appendChild(el('div', 'sumbig', money(sum.total)));
     card.appendChild(el('div', 'subline', '共 ' + sum.count + ' 筆'));
     var groups = sum.byGroup || [], max = 0, cat = el('div', 'cat');
@@ -228,7 +229,7 @@ button.mon{width:100%;background:none;border-left:0;border-right:0;border-bottom
         }
       });
       if (ms.length > shown) {
-        var more = el('button', 'more', '看更早的紀錄 ›');
+        var more = el('button', 'more', '查看更早的紀錄 ›');
         more.type = 'button';
         more.addEventListener('click', function () { shown = ms.length; draw(); });
         body.appendChild(more);
@@ -252,7 +253,8 @@ button.mon{width:100%;background:none;border-left:0;border-right:0;border-bottom
     return card;
   }
 
-  // 水位線：填色＝目前預備金佔「補回到」金額的比例，黑色小刻度＝水位（低於它就要補）。
+  // 水位線：填色＝預備金餘額佔「補回到」金額的比例，黑色小刻度＝最低水位（低於它就要補）。
+  // 右邊不寫「補到」金額：屋主平常用不到，低於水位時下面那行才寫補足到多少（2026-12-11 Ian）。
   function levelGauge(d) {
     var target = Number(d.target), threshold = Number(d.threshold) || 0, bal = Number(d.balance);
     if (!(target > 0) || isNaN(bal)) return null;
@@ -260,42 +262,42 @@ button.mon{width:100%;background:none;border-left:0;border-right:0;border-bottom
     line.setAttribute('aria-hidden', 'true');
     line.firstChild.style.width = (Math.max(0, Math.min(1, bal / target)) * 100).toFixed(1) + '%';
     line.lastChild.style.left = (Math.max(0, Math.min(1, threshold / target)) * 100).toFixed(1) + '%';
-    return { line: line, labels: el('div', 'mlab', null, el('span', null, '水位 ' + money(threshold)), el('b', null, '補到 ' + money(target))) };
+    return { line: line, labels: el('div', 'mlab', null, el('span', null, '最低水位 ' + money(threshold))) };
   }
 
   function render(d) {
     var year = (d.asOf || '').slice(0, 4) || String(new Date().getFullYear());
     var st = d.anchored ? d.status : 'unset';
     var rows = historyOf(d);
-    var hi = el('div', 'hi', (d.ownerName ? d.ownerName + ' 您好，' : '您好，') + '這是您房子的預備金與支出狀況。');
+    var hi = el('div', 'hi', (d.ownerName ? d.ownerName + ' 您好，' : '您好，') + '以下是您房屋的預備金與支出明細。');
 
     var prop = el('div', 'prop', d.property);
     if (d.units && d.units.length) prop.appendChild(el('span', null, d.units.join('、')));
     var main = el('div', 'card main ' + st, null, prop);
     if (d.anchored) {
-      main.appendChild(el('div', 'lab', '目前預備金'));
+      main.appendChild(el('div', 'lab', '預備金餘額'));
       main.appendChild(el('div', 'big', money(d.balance)));
-      var pill = st === 'ok' ? '預備金足夠' : st === 'low' ? '低於水位 ' + money(d.threshold) : '已經用完，目前代墊 ' + money(-d.balance);
+      var pill = st === 'ok' ? '餘額充足' : st === 'low' ? '低於最低水位' : '預備金已用完，目前代墊 ' + money(-d.balance);
       main.appendChild(el('div', 'pill', pill));
       var gauge = levelGauge(d);
       if (gauge) { main.appendChild(gauge.line); main.appendChild(gauge.labels); }
       main.appendChild(el('div', 'note', st === 'ok'
-        ? '目前不用補款。'
-        : '建議補 ' + money(d.suggestedTopUp) + '（補回到 ' + money(d.target) + '）。補款方式我們會另外跟您聯絡。'));
+        ? '目前無需補款。'
+        : '建議補款 ' + money(d.suggestedTopUp) + '，補足至 ' + money(d.target) + '；補款方式將另行通知。'));
     } else {
       main.appendChild(el('div', 'note', rows.length
-        ? '預備金餘額還在整理，整理好之後這裡會顯示餘額。下面是這間房子最近 12 個月的支出。'
-        : '這間房子的預備金資料還在整理，整理好之後這裡就會顯示餘額。'));
+        ? '預備金餘額整理中，完成後將於此處顯示。以下為近 12 個月的支出。'
+        : '預備金資料整理中，完成後將於此處顯示餘額。'));
     }
     main.appendChild(el('div', 'upd', '更新時間 ' + nowText()));
 
     var nodes = [hi, main];
     if (d.anchored) {
-      var calc = el('div', 'card', null, el('div', 'sec', '怎麼算出來的'));
+      var calc = el('div', 'card', null, el('div', 'sec', '餘額計算'));
       var calcRows = el('div', 'list');
-      calcRows.appendChild(el('div', 'tx', null, el('div', 't', ymdFull(d.anchorDate) + ' 的預備金'), el('div', 'a', money(d.anchorBalance))));
-      calcRows.appendChild(el('div', 'tx', null, el('div', 't', '之後扣了 ' + (d.deductedCount || 0) + ' 筆'), el('div', 'a', d.deductedTotal ? '−' + money(d.deductedTotal) : money(0))));
-      calcRows.appendChild(el('div', 'tx tot', null, el('div', 't', '目前預備金'), el('div', 'a', money(d.balance))));
+      calcRows.appendChild(el('div', 'tx', null, el('div', 't', '期初餘額（' + ymdFull(d.anchorDate) + '）'), el('div', 'a', money(d.anchorBalance))));
+      calcRows.appendChild(el('div', 'tx', null, el('div', 't', '本期支出（' + (d.deductedCount || 0) + ' 筆）'), el('div', 'a', d.deductedTotal ? '−' + money(d.deductedTotal) : money(0))));
+      calcRows.appendChild(el('div', 'tx tot', null, el('div', 't', '目前餘額'), el('div', 'a', money(d.balance))));
       calc.appendChild(calcRows);
       nodes.push(calc);
     }
@@ -303,15 +305,15 @@ button.mon{width:100%;background:none;border-left:0;border-right:0;border-bottom
       if (d.historySummary) nodes.push(summaryCard(d.historySummary));
       nodes.push(detailCard(d, rows, year));
     } else if (d.anchored) {
-      nodes.push(el('div', 'card', null, el('div', 'sec', '支出明細'), el('div', 'empty', '從 ' + ymdFull(d.anchorDate) + ' 到現在，還沒有從預備金扣錢。')));
+      nodes.push(el('div', 'card', null, el('div', 'sec', '支出明細'), el('div', 'empty', ymdFull(d.anchorDate) + ' 起尚無預備金支出。')));
     }
 
     var foot = el('div', 'foot');
-    foot.appendChild(document.createTextNode('有問題請聯絡 '));
+    foot.appendChild(document.createTextNode('如有疑問，請聯絡 '));
     foot.appendChild(el('b', null, 'Campus Vacation Rental'));
     foot.appendChild(document.createTextNode(' 團隊。'));
     foot.appendChild(el('br'));
-    foot.appendChild(document.createTextNode('這個連結只給您本人，請不要轉傳。'));
+    foot.appendChild(document.createTextNode('此連結僅供您本人使用，請勿轉傳。'));
     nodes.push(foot);
     show(nodes);
   }
