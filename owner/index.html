@@ -85,11 +85,11 @@ h1{font-size:23px;margin:4px 0 2px}
 
   function show(nodes) { out.textContent = ''; nodes.forEach(function (n) { if (n) out.appendChild(n); }); }
   function problem(text) {
-    show([el('div', 'card msg', text), el('div', 'foot', '有問題請直接找 Lydia。')]);
+    show([el('div', 'card msg', text), el('div', 'foot', '有問題請聯絡 Campus Vacation Rental 團隊。')]);
   }
 
   var hit = /(?:^#|&)k=([a-f0-9]{32})(?:&|$)/i.exec(location.hash || '');
-  if (!hit) { problem('這個連結不完整，打不開。請向 Lydia 索取您的連結。'); return; }
+  if (!hit) { problem('這個連結不完整，打不開。請向 Campus Vacation Rental 團隊索取您的連結。'); return; }
   var key = hit[1].toLowerCase();
 
   function load() {
@@ -101,15 +101,15 @@ h1{font-size:23px;margin:4px 0 2px}
       .then(function (d) {
         clearTimeout(timer);
         if (!d || d.ok !== true) {
-          if (d && (d.error === 'invalid' || d.error === 'gone')) problem('這個連結已經失效，打不開了。可能已經換成新的連結，請向 Lydia 索取。');
-          else problem('現在暫時打不開，請過幾分鐘再試一次。如果一直打不開，請告訴 Lydia。');
+          if (d && (d.error === 'invalid' || d.error === 'gone')) problem('這個連結已經失效，打不開了。可能已經換成新的連結，請向 Campus Vacation Rental 團隊索取。');
+          else problem('現在暫時打不開，請過幾分鐘再試一次。如果一直打不開，請聯絡 Campus Vacation Rental 團隊。');
           return;
         }
         render(d);
       })
       .catch(function () {
         clearTimeout(timer);
-        problem('現在暫時打不開，請過幾分鐘再試一次。如果一直打不開，請告訴 Lydia。');
+        problem('現在暫時打不開，請過幾分鐘再試一次。如果一直打不開，請聯絡 Campus Vacation Rental 團隊。');
       });
   }
 
@@ -134,7 +134,7 @@ h1{font-size:23px;margin:4px 0 2px}
       main.appendChild(el('div', 'pill', pill));
       main.appendChild(el('div', 'note', st === 'ok'
         ? '目前不用補款。'
-        : '建議補 ' + money(d.suggestedTopUp) + '（補回到 ' + money(d.target) + '）。補款方式 Lydia 會另外跟您聯絡。'));
+        : '建議補 ' + money(d.suggestedTopUp) + '（補回到 ' + money(d.target) + '）。補款方式我們會另外跟您聯絡。'));
     } else {
       main.appendChild(el('div', 'note', '這間房子的預備金資料還在整理，整理好之後這裡就會顯示餘額。'));
     }
@@ -172,9 +172,9 @@ h1{font-size:23px;margin:4px 0 2px}
     }
 
     var foot = el('div', 'foot');
-    foot.appendChild(document.createTextNode('有問題請直接找 '));
-    foot.appendChild(el('b', null, 'Lydia'));
-    foot.appendChild(document.createTextNode('。'));
+    foot.appendChild(document.createTextNode('有問題請聯絡 '));
+    foot.appendChild(el('b', null, 'Campus Vacation Rental'));
+    foot.appendChild(document.createTextNode(' 團隊。'));
     foot.appendChild(el('br'));
     foot.appendChild(document.createTextNode('這個連結只給您本人，請不要轉傳。'));
     nodes.push(foot);
