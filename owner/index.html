@@ -13,6 +13,8 @@
   給屋主看：預備金餘額（有填才有）、近 12 個月支出（合計與各類別）、支出明細（按月份，可依類別篩選；從預備金付的標「預備金支付」）。
   用字是正式的對帳單寫法（2026-12-10 Ian：「一般正式的哪會寫這樣」）。
   連結碼放在 # 後面，不會送到這個網站的伺服器。
+  電腦版（螢幕寬 1024px 以上、資料讀到之後）：左邊圖示欄、中間維持原本的內容、右邊「資料來源」與兩張圖（每月支出、預備金餘額走勢）；
+  手機與平板維持單欄、什麼都沒多。圖的數字都從 history 算出來。資料端若給 links: { sheet, receipts }（該房源自己的試算表與資料夾網址）才顯示「資料來源」。
 -->
 <style>
 :root{
@@ -80,15 +82,62 @@ button.mon{width:100%;background:none;border-left:0;border-right:0;border-bottom
 /* 用滑鼠的人沒辦法橫向滑動：電腦（有滑鼠）改成換行顯示；手機仍是一排、用手指滑 */
 @media (hover:hover) and (pointer:fine){.chips{flex-wrap:wrap;overflow:visible}}
 .tag{display:inline-block;background:var(--okbg);color:var(--ok);font-size:11.5px;font-weight:700;border-radius:999px;padding:0 8px;margin-left:7px;vertical-align:1px}
+
+/* ===== 電腦版（螢幕寬 1024px 以上、資料讀到之後才啟用）：左邊圖示欄、中間維持原本的內容、右邊資料來源與圖表。手機與平板維持原樣 ===== */
+.rail,.sidecol,.cico,.sico{display:none}
+@media (min-width:1024px){
+  .shell.ready{display:grid;grid-template-columns:64px minmax(0,640px) 320px;gap:20px;justify-content:center;align-items:start;padding:20px 12px 48px}
+  .shell.ready .wrap{max-width:none;margin:0;padding:0}
+  .shell.ready .rail{display:flex;flex-direction:column;gap:4px;position:sticky;top:20px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:8px 6px}
+  .rail button{display:flex;flex-direction:column;align-items:center;gap:3px;width:100%;padding:10px 0 8px;border:0;border-radius:12px;background:none;color:var(--mute);font:inherit;font-size:12px;font-weight:650;line-height:1.2;cursor:pointer}
+  .rail button:hover{background:var(--bg);color:var(--ink)}
+  .rail button.on{background:#eaf0ff;color:var(--brand)}
+  .rail button:focus-visible,.src:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+  .rail svg,.sico svg,.cico svg,.ib svg,.go svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .ri{display:grid;place-items:center}
+  .rail svg{width:22px;height:22px}
+  .shell.ready .sidecol{display:block;align-self:stretch}
+  .side{display:flex;flex-direction:column;gap:12px}
+  .side .card{margin-bottom:0}
+  .shell.ready .sec{display:flex;align-items:center;gap:8px}
+  .shell.ready .sico{display:grid;place-items:center;flex:none;width:26px;height:26px;border-radius:8px;background:#eaf0ff;color:var(--brand)}
+  .sico svg{width:16px;height:16px}
+  .shell.ready .cico{display:grid;place-items:center;flex:none;width:34px;height:34px;border-radius:50%;background:#eef1f6;color:#44546a}
+  .cico svg{width:18px;height:18px}
+  .shell.ready .tx .cico + div{flex:1;min-width:0}
+  .shell.ready .list .tx:first-child .cico{margin-top:2px}
+  .src{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid var(--line);border-radius:12px;color:inherit;text-decoration:none;background:#fff;margin-top:8px}
+  .src:hover{border-color:var(--brand)}
+  .ib{display:grid;place-items:center;flex:none;width:42px;height:42px;border-radius:11px}
+  .ib svg{width:22px;height:22px}
+  .src.sheet .ib{background:var(--okbg);color:var(--ok)}
+  .src.drive .ib{background:#eaf0ff;color:var(--brand)}
+  .st b{display:block;font-size:15px;line-height:1.3}
+  .st span{display:block;font-size:12.5px;color:var(--mute);margin-top:1px}
+  .go{display:grid;place-items:center;margin-left:auto;color:var(--mute)}
+  .go svg{width:18px;height:18px}
+  .srcnote{color:var(--mute);font-size:12.5px;margin-top:10px}
+  .chartnote{color:var(--mute);font-size:12.5px;margin:-2px 0 6px}
+  .side svg.ch{display:block;width:100%;height:auto;overflow:visible}
+  .side svg.ch text{font-family:inherit}
+}
+/* 螢幕夠高才讓右邊跟著捲動；矮的螢幕（筆電）就跟著頁面一起捲，才不會有一截看不到 */
+@media (min-width:1024px) and (min-height:860px){
+  .shell.ready .side{position:sticky;top:20px}
+}
 </style>
 </head>
 <body>
+<div class="shell" id="shell">
+<nav class="rail" id="rail" aria-label="頁面導覽"></nav>
 <main class="wrap">
   <div class="brand">Campus Vacation Rental 校園房地產</div>
   <h1>預備金明細</h1>
   <div id="out" aria-live="polite"><p class="loading">讀取中…</p></div>
   <noscript><div class="card msg">此頁面需要開啟 JavaScript 才能顯示。</div></noscript>
 </main>
+<div class="sidecol"><aside class="side" id="side" aria-label="資料來源與圖表"></aside></div>
+</div>
 <script>
 (function () {
   'use strict';
@@ -156,7 +205,7 @@ button.mon{width:100%;background:none;border-left:0;border-right:0;border-bottom
     var sub = [x.date ? ymdShort(x.date, year) : '日期未註明', x.tag && x.tag !== x.text ? x.tag : '', x.unit].filter(function (v) { return v; }).join('・');
     var s = el('div', 's', sub);
     if (x.counted) s.appendChild(el('span', 'tag', '預備金支付'));
-    return el('div', 'tx', null, el('div', null, null, el('div', 't', x.text), s), el('div', 'a', money(x.amount)));
+    return el('div', 'tx', null, icon(catIconName(x.group), 'cico'), el('div', null, null, el('div', 't', x.text), s), el('div', 'a', money(x.amount)));
   }
 
   function summaryCard(sum) {
@@ -316,6 +365,296 @@ button.mon{width:100%;background:none;border-left:0;border-right:0;border-bottom
     foot.appendChild(document.createTextNode('此連結僅供您本人使用，請勿轉傳。'));
     nodes.push(foot);
     show(nodes);
+    try { decorate(d, rows); } catch (e) { /* 電腦版多出來的部分失敗，不影響原本的內容：維持原本的單欄 */ }
+  }
+
+  // ===== 電腦版（螢幕寬 1024px 以上）才看得到的部分 =====
+  // 左邊圖示欄、卡片標題與每筆支出前面的小圖示、右邊的「資料來源」與兩張圖。手機與平板不顯示這些（樣式裡藏起來）。
+  // 圖的數字全部從上面已經讀到的 history 算出來，不另外向資料端要資料。
+  var NS = 'http://www.w3.org/2000/svg';
+  var BLUE = '#1f4fd1', GRID = '#e8ecf2', AXIS = '#c9d1dc', MUTE = '#5f6b7a', INK = '#1b2430';
+
+  function sv(tag, attrs) {
+    var e = document.createElementNS(NS, tag);
+    for (var k in attrs) if (Object.prototype.hasOwnProperty.call(attrs, k)) e.setAttribute(k, attrs[k]);
+    for (var i = 2; i < arguments.length; i++) if (arguments[i]) e.appendChild(arguments[i]);
+    return e;
+  }
+  function stext(x, y, t, attrs) {
+    var a = { x: x, y: y, 'font-size': 11, fill: MUTE }, halo = false;
+    for (var k in attrs) if (Object.prototype.hasOwnProperty.call(attrs, k)) { if (k === 'halo') halo = !!attrs[k]; else a[k] = attrs[k]; }
+    if (halo) { a.stroke = '#fff'; a['stroke-width'] = 3; a['paint-order'] = 'stroke'; a['stroke-linejoin'] = 'round'; }
+    var e = sv('text', a); e.textContent = t; return e;
+  }
+  function titled(node, text) { var t = sv('title', {}); t.textContent = text; node.appendChild(t); return node; }
+
+  // 圖示（靜態線條圖，不含任何資料）
+  var ICONS = {
+    home: '<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>',
+    wallet: '<path d="M3 7a2 2 0 0 1 2-2h13v4"/><path d="M3 7v11a2 2 0 0 0 2 2h15V9H5a2 2 0 0 1-2-2z"/><path d="M16 14.5h2"/>',
+    chart: '<path d="M5 20V11M12 20V4M19 20v-6"/><path d="M3 20h18"/>',
+    list: '<path d="M8 6h13M8 12h13M8 18h13"/><path d="M3.5 6h.01M3.5 12h.01M3.5 18h.01"/>',
+    sheet: '<rect x="3.5" y="3.5" width="17" height="17" rx="2.5"/><path d="M3.5 9.5h17M3.5 15h17M9.5 3.5v17"/>',
+    folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+    trend: '<path d="M3 17l5-6 4 3 8-9"/><path d="M15 5h5v5"/>',
+    link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+    wrench: '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>',
+    spark: '<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 16v4M17 18h4"/>',
+    zap: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
+    leaf: '<path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/>',
+    tag: '<path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><path d="M7.5 7.5h.01"/>',
+    out: '<path d="M7 17L17 7M8 7h9v9"/>'
+  };
+  function icon(name, cls) {
+    var s = el('span', cls);
+    try {
+      var w = sv('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true', focusable: 'false' });
+      w.innerHTML = ICONS[name] || ICONS.tag;
+      s.appendChild(w);
+    } catch (e) { /* 沒有圖示就只剩文字，不影響內容 */ }
+    return s;
+  }
+  function catIconName(g) {
+    g = String(g || '');
+    if (/維修|修繕|修理/.test(g)) return 'wrench';
+    if (/清潔|備房/.test(g)) return 'spark';
+    if (/水電|電費|水費|瓦斯|網路/.test(g)) return 'zap';
+    if (/庭院|草|園/.test(g)) return 'leaf';
+    return 'tag';
+  }
+
+  function fmtN(n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+  // 圖上的金額：整數不寫 .00，有零頭才寫（跟上面卡片的數字對得起來）
+  function usd(n) {
+    var v = Number(n) || 0;
+    if (Math.abs(v - Math.round(v)) > 0.004) return money(v);
+    return (v < 0 ? '−' : '') + 'US$' + fmtN(Math.abs(v));
+  }
+  function dayNum(s) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s || ''); return m ? Date.UTC(+m[1], +m[2] - 1, +m[3]) / 86400000 : null; }
+
+  // 刻度取整：用 1／2／5 × 10 的次方，整個範圍最多 4 格（lo ≤ 0 ≤ hi）
+  function niceRange(lo, hi) {
+    var span = Math.max(hi - lo, 1), steps = [1, 2, 5], p = Math.pow(10, Math.floor(Math.log(span) / Math.LN10) - 1);
+    for (var e = 0; e < 12; e++, p *= 10) {
+      for (var i = 0; i < 3; i++) {
+        var st = steps[i] * p, up = Math.ceil(hi / st), dn = Math.ceil(-lo / st);
+        if (up + dn >= 1 && up + dn <= 4) return { step: st, min: -dn * st, max: up * st };
+      }
+    }
+    return { step: span, min: lo, max: hi };
+  }
+  // 刻度文字：一萬以下寫全數字，到一萬以上才縮寫成 K
+  function tickText(n, r) {
+    if (Math.abs(n) < r.step / 1000) return '0';
+    var big = Math.max(Math.abs(r.min), Math.abs(r.max)) >= 10000;
+    var s = big ? (Math.round(Math.abs(n) / 100) / 10) + 'K' : fmtN(Math.abs(n));
+    return (n < 0 ? '−' : '') + s;
+  }
+
+  function lastMonths(asOf, n) {
+    var m = /^(\d{4})-(\d{2})/.exec(asOf || ''), now = new Date();
+    var y = m ? +m[1] : now.getFullYear(), mo = m ? +m[2] : now.getMonth() + 1, out = [];
+    for (var i = n - 1; i >= 0; i--) {
+      var t = (y * 12 + mo - 1) - i;
+      out.push({ ym: Math.floor(t / 12) + '-' + pad(t % 12 + 1), y: Math.floor(t / 12), m: t % 12 + 1, total: 0 });
+    }
+    return out;
+  }
+
+  // 每月支出：近 12 個月的直條圖，只用一種顏色；只標最近一個月與最高的一個月，其餘滑過才顯示
+  function monthlyCard(rows, asOf) {
+    var ms = lastMonths(asOf, 12), at = {}, max = 0, top = -1;
+    ms.forEach(function (m, i) { at[m.ym] = i; });
+    rows.forEach(function (x) { var i = at[x.ym]; if (i !== undefined) ms[i].total += Number(x.amount) || 0; });
+    ms.forEach(function (m, i) { if (m.total > max) max = m.total; if (m.total > 0 && (top < 0 || m.total > ms[top].total)) top = i; });
+    if (!(max > 0)) return null;
+    var r = niceRange(0, max), W = 284, H = 184, L = 36, Rt = 4, T = 22, B = 36;
+    var pw = W - L - Rt, ph = H - T - B, slot = pw / 12, bw = Math.min(12, slot - 6);
+    function Y(v) { return T + ph - (v - r.min) / (r.max - r.min) * ph; }
+    var desc = '近 12 個月每月支出直條圖：' + ms.filter(function (m) { return m.total > 0; }).map(function (m) { return m.y + ' 年 ' + m.m + ' 月 ' + usd(m.total); }).join('；');
+    var svg = sv('svg', { 'class': 'ch', viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': desc });
+    for (var t = r.min; t <= r.max + r.step / 1000; t += r.step) {
+      svg.appendChild(sv('line', { x1: L, x2: W - Rt, y1: Y(t), y2: Y(t), stroke: Math.abs(t) < r.step / 1000 ? AXIS : GRID, 'stroke-width': 1 }));
+      svg.appendChild(stext(L - 6, Y(t) + 4, tickText(t, r), { 'text-anchor': 'end' }));
+    }
+    function topY(m) { return T + ph - m.total / r.max * ph; }
+    function barX(j) { return L + slot * j + slot / 2 - bw / 2; }
+    var labelLast = ms[11].total > 0;
+    if (labelLast) {   // 最近一個月的數字放在長條上面、右邊對齊；會壓到旁邊較高的長條就不標（滑過還是看得到）
+      var lw = usd(ms[11].total).length * 6.6, lr = barX(11) + bw + 1, ly = topY(ms[11]) - 6;
+      ms.forEach(function (m, j) { if (j < 11 && m.total > 0 && barX(j) < lr && barX(j) + bw > lr - lw && topY(m) < ly + 2) labelLast = false; });
+    }
+    var labelTop = top >= 0 && top !== 11 && (!labelLast || 11 - top >= 3);
+    ms.forEach(function (m, i) {
+      var cx = L + slot * i + slot / 2, x = cx - bw / 2;
+      svg.appendChild(stext(cx, T + ph + 14, String(m.m), { 'text-anchor': 'middle' }));
+      if (i === 0 || m.m === 1) svg.appendChild(stext(cx, T + ph + 27, String(m.y), { 'text-anchor': 'middle', 'font-size': 10 }));
+      if (m.total > 0) {
+        var h = m.total / r.max * ph, y = T + ph - h, rr = Math.min(4, h);
+        svg.appendChild(sv('path', { d: 'M' + x + ',' + (y + rr) + 'a' + rr + ',' + rr + ' 0 0 1 ' + rr + ',-' + rr + 'h' + (bw - 2 * rr) + 'a' + rr + ',' + rr + ' 0 0 1 ' + rr + ',' + rr + 'V' + (T + ph) + 'h-' + bw + 'z', fill: BLUE }));
+        if ((i === 11 && labelLast) || (i === top && labelTop)) {
+          var last = i === 11;
+          svg.appendChild(stext(last ? x + bw + 1 : cx, y - 6, usd(m.total), { 'text-anchor': last ? 'end' : 'middle', fill: INK, 'font-weight': 650, halo: true }));
+        }
+      }
+      svg.appendChild(titled(sv('rect', { x: L + slot * i, y: T, width: slot, height: ph + 20, fill: 'transparent' }), m.y + ' 年 ' + m.m + ' 月：' + money(m.total)));
+    });
+    return el('div', 'card', null, el('div', 'sec', '每月支出'), el('div', 'chartnote', '近 12 個月，單位：US$，橫軸為月份'), svg);
+  }
+
+  // 預備金餘額走勢：從期初日到今天，付款當天才往下掉一格；虛線是最低水位。
+  // 算出來的餘額跟上面的「目前餘額」對不上就不畫，免得畫錯。
+  function balanceCard(d, rows) {
+    var a0 = dayNum(d.anchorDate), a1 = dayNum(d.asOf);
+    if (a0 === null || a1 === null || a1 <= a0) return null;
+    var pays = rows.filter(function (x) { return x.counted && x.date && x.date >= d.anchorDate && x.date <= d.asOf; })
+      .sort(function (p, q) { return p.date < q.date ? -1 : p.date > q.date ? 1 : 0; });
+    var bal = Number(d.anchorBalance), pts = [{ t: a0, v: bal }], lo = bal, hi = bal;
+    pays.forEach(function (x) { bal -= Number(x.amount) || 0; pts.push({ t: dayNum(x.date), v: bal }); if (bal < lo) lo = bal; if (bal > hi) hi = bal; });
+    if (isNaN(bal) || Math.abs(bal - Number(d.balance)) > 0.5) return null;
+    var thr = Number(d.threshold) || 0;
+    var r = niceRange(Math.min(0, lo), Math.max(Number(d.target) || 0, hi, thr));
+    var W = 284, H = 208, L = 40, Rt = 8, T = 22, B = 36, pw = W - L - Rt, ph = H - T - B;
+    function X(t) { return L + (t - a0) / (a1 - a0) * pw; }
+    function Y(v) { return T + ph - (Math.max(r.min, Math.min(r.max, v)) - r.min) / (r.max - r.min) * ph; }
+    var desc = '預備金餘額走勢圖：' + ymdFull(d.anchorDate) + ' 期初 ' + usd(pts[0].v) + '，目前 ' + usd(bal) + (thr > 0 ? '，最低水位 ' + usd(thr) : '');
+    var svg = sv('svg', { 'class': 'ch', viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': desc });
+    for (var t = r.min; t <= r.max + r.step / 1000; t += r.step) {
+      svg.appendChild(sv('line', { x1: L, x2: W - Rt, y1: Y(t), y2: Y(t), stroke: Math.abs(t) < r.step / 1000 ? AXIS : GRID, 'stroke-width': 1 }));
+      svg.appendChild(stext(L - 6, Y(t) + 4, tickText(t, r), { 'text-anchor': 'end' }));
+    }
+    // 月份刻度：標在每個月 1 號；期間長就隔幾個月標一個，最少隔 30 像素；起點那一天離第一個 1 號太近就不標；1 月與第一個標籤下面加年份
+    var s0 = new Date(a0 * 86400000), starts = [], cy = s0.getUTCFullYear(), cm = s0.getUTCMonth() + 1;
+    for (;;) {
+      cm++; if (cm > 12) { cm = 1; cy++; }
+      var tt = Date.UTC(cy, cm - 1, 1) / 86400000;
+      if (tt > a1) break;
+      starts.push({ t: tt, m: cm, y: cy });
+    }
+    var first = { t: a0, m: s0.getUTCMonth() + 1, y: s0.getUTCFullYear() };
+    var stride = Math.max(1, Math.ceil(30 / (pw / Math.max((a1 - a0) / 30.4375, 1)))), shown = [];
+    if (!starts.length || X(starts[0].t) - L >= 30) shown.push(first);
+    starts.forEach(function (k, i) { if (i % stride === 0) shown.push(k); });
+    shown.forEach(function (k, i) {
+      var anchor = k === first ? 'start' : 'middle';
+      svg.appendChild(stext(X(k.t), T + ph + 14, k.m + '月', { 'text-anchor': anchor }));
+      if (i === 0 || k.m === 1) svg.appendChild(stext(X(k.t), T + ph + 27, String(k.y), { 'text-anchor': anchor, 'font-size': 10 }));
+    });
+    // 階梯線與底下的淡色區塊
+    var dLine = 'M' + X(pts[0].t) + ',' + Y(pts[0].v);
+    for (var i = 1; i < pts.length; i++) dLine += 'H' + X(pts[i].t) + 'V' + Y(pts[i].v);
+    dLine += 'H' + X(a1);
+    svg.appendChild(sv('path', { d: dLine + 'V' + Y(0) + 'H' + X(a0) + 'Z', fill: BLUE, 'fill-opacity': 0.1 }));
+    // 最低水位（虛線）與目前餘額的兩行字：先挑不會疊在一起的位置（餘額剛好略高於水位時，水位的字放線下、餘額的字放點上）
+    var ey = Y(bal), ex = X(a1), ty = Y(thr);
+    var endBelow = ey + 19, endAbove = ey - 9, thrAbove = ty - 5, thrBelow = ty + 14;
+    var combos = thr > 0 && bal >= thr && ty - ey < 34
+      ? [[endAbove, thrBelow], [endBelow, thrBelow], [endAbove, thrAbove], [endBelow, thrAbove]]
+      : [[endBelow, thrAbove], [endBelow, thrBelow], [endAbove, thrAbove], [endAbove, thrBelow]];
+    function inside(y) { return y >= T + 8 && y <= T + ph - 2; }
+    var endY = combos[0][0], thrY = combos[0][1];
+    for (var c = 0; c < combos.length; c++) {
+      if (inside(combos[c][0]) && (thr <= 0 || (inside(combos[c][1]) && Math.abs(combos[c][0] - combos[c][1]) >= 13))) { endY = combos[c][0]; thrY = combos[c][1]; break; }
+    }
+    if (thr > 0) {
+      svg.appendChild(sv('line', { x1: L, x2: W - Rt, y1: ty, y2: ty, stroke: MUTE, 'stroke-width': 1.5, 'stroke-dasharray': '6 4' }));
+      svg.appendChild(stext(W - Rt, thrY, '最低水位 ' + usd(thr), { 'text-anchor': 'end', halo: true }));
+    }
+    svg.appendChild(sv('path', { d: dLine, fill: 'none', stroke: BLUE, 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }));
+    svg.appendChild(sv('circle', { cx: ex, cy: ey, r: 4.5, fill: BLUE, stroke: '#fff', 'stroke-width': 2 }));
+    svg.appendChild(stext(ex, endY, usd(bal), { 'text-anchor': 'end', fill: INK, 'font-weight': 650, halo: true }));
+    svg.appendChild(stext(L + 4, Math.max(11, Y(pts[0].v) - 8), '期初 ' + usd(pts[0].v), { fill: INK, 'font-weight': 650, halo: true }));
+    // 每次付款一個看不見的感應點，滑過看日期、項目與金額
+    pays.forEach(function (x, j) {
+      var p = pts[j + 1];
+      svg.appendChild(titled(sv('circle', { cx: X(p.t), cy: Y(p.v), r: 9, fill: 'transparent' }), ymdFull(x.date) + '　' + x.text + '　−' + money(x.amount) + '，餘額 ' + money(p.v)));
+    });
+    return el('div', 'card', null, el('div', 'sec', '預備金餘額走勢'), el('div', 'chartnote', '自 ' + ymdFull(d.anchorDate) + ' 期初起，單位：US$'), svg);
+  }
+
+  // 資料來源：只有資料端提供了「這間房源自己的」連結才顯示（資料端還沒有這個欄位時整張不放，不會出現壞連結）。
+  // 資料端要給的格式：links: { sheet: 試算表網址, receipts: 雲端資料夾網址 }；只收 Google 試算表與雲端硬碟資料夾的 https 網址。
+  function safeUrl(u, kind) {
+    u = String(u || '');
+    var sheet = /^https:\/\/docs\.google\.com\/spreadsheets\/d\/[A-Za-z0-9_-]{20,}\/(?:edit|view|htmlview)(?:\?[A-Za-z0-9=&_.%-]*)?(?:#gid=\d+)?$/;
+    var folder = /^https:\/\/drive\.google\.com\/drive\/folders\/[A-Za-z0-9_-]{20,}(?:\?[A-Za-z0-9=&_.%-]*)?$/;
+    return (kind === 'sheet' ? sheet : folder).test(u) ? u : '';
+  }
+  function sourcesCard(d) {
+    var L = d && d.links && typeof d.links === 'object' ? d.links : null;
+    if (!L) return null;
+    var items = [];
+    function link(kind, ic, title, sub, url) {
+      var a = el('a', 'src ' + kind, null, icon(ic, 'ib'), el('div', 'st', null, el('b', null, title), el('span', null, sub)), icon('out', 'go'));
+      a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+      return a;
+    }
+    var sheetUrl = safeUrl(L.sheet, 'sheet'), driveUrl = safeUrl(L.receipts, 'folder');
+    if (sheetUrl) items.push(link('sheet', 'sheet', '記帳試算表', 'Google 試算表・完整收支紀錄', sheetUrl));
+    if (driveUrl) items.push(link('drive', 'folder', '憑證照片', 'Google 雲端硬碟・轉帳截圖', driveUrl));
+    if (!items.length) return null;
+    var c = el('div', 'card', null, el('div', 'sec', '資料來源'));
+    items.forEach(function (a) { c.appendChild(a); });
+    c.appendChild(el('div', 'srcnote', '點一下，在新分頁開啟。'));
+    return c;
+  }
+
+  // 圖示欄的跳轉：不改網址（連結碼放在網址的 # 後面，改了就沒了）；設定了「減少動態」的人不做平滑捲動
+  function jump(id) {
+    var n = id ? document.getElementById(id) : null;
+    var calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    window.scrollTo({ top: n ? Math.max(0, n.getBoundingClientRect().top + window.pageYOffset - 20) : 0, behavior: calm ? 'auto' : 'smooth' });
+  }
+
+  // 資料讀到、畫完之後呼叫：補上電腦版才有的東西。右邊沒有任何內容可放時，維持原本的單欄。
+  function decorate(d, rows) {
+    var shell = document.getElementById('shell'), rail = document.getElementById('rail'), side = document.getElementById('side');
+    if (!shell || !rail || !side) return;
+    var parts = [sourcesCard(d), monthlyCard(rows, d.asOf), d.anchored ? balanceCard(d, rows) : null].filter(function (c) { return c; });
+    if (!parts.length) return;
+    var found = [{ id: '', label: '總覽', ic: 'home' }];
+    var secMap = { '餘額計算': ['sec-calc', '餘額', 'wallet'], '近 12 個月支出': ['sec-sum', '統計', 'chart'], '支出明細': ['sec-detail', '明細', 'list'] };
+    [].forEach.call(out.querySelectorAll('.card'), function (c) {
+      var s = c.querySelector('.sec'), m = s && secMap[s.textContent];
+      if (!m) return;
+      c.id = m[0];
+      s.insertBefore(icon(m[2], 'sico'), s.firstChild);
+      found.push({ id: m[0], label: m[1], ic: m[2] });
+    });
+    side.textContent = '';
+    parts.forEach(function (c) { side.appendChild(c); });
+    var sideMap = { '資料來源': 'link', '每月支出': 'chart', '預備金餘額走勢': 'trend' };
+    [].forEach.call(side.querySelectorAll('.sec'), function (s) { var n = sideMap[s.textContent]; if (n) s.insertBefore(icon(n, 'sico'), s.firstChild); });
+    rail.textContent = '';
+    found.forEach(function (f) {
+      var b = el('button', null, null, icon(f.ic, 'ri'), document.createTextNode(f.label));
+      b.type = 'button';
+      b.addEventListener('click', function () { jump(f.id); });
+      f.btn = b;
+      rail.appendChild(b);
+    });
+    shell.className = 'shell ready';
+
+    var wrap = shell.querySelector('.wrap'), col = side.parentNode, queued = false;
+    function align() {   // 右邊從第一張卡片的高度開始排，不跟頁首的字擠在一起
+      var m = out.querySelector('.card.main');
+      if (m && wrap) col.style.paddingTop = Math.max(0, Math.round(m.getBoundingClientRect().top - wrap.getBoundingClientRect().top)) + 'px';
+    }
+    function spy() {     // 圖示欄標出現在看到哪一段
+      queued = false;
+      var cur = 0, page = document.documentElement;
+      found.forEach(function (f, i) { var n = f.id ? document.getElementById(f.id) : null; if (n && n.getBoundingClientRect().top <= 140) cur = i; });
+      if (page.scrollHeight > window.innerHeight + 4 && window.innerHeight + window.pageYOffset >= page.scrollHeight - 2) cur = found.length - 1;
+      found.forEach(function (f, i) {
+        f.btn.className = i === cur ? 'on' : '';
+        if (i === cur) f.btn.setAttribute('aria-current', 'true'); else f.btn.removeAttribute('aria-current');
+      });
+    }
+    function queue() { if (!queued) { queued = true; window.requestAnimationFrame(spy); } }
+    window.addEventListener('scroll', queue, { passive: true });
+    window.addEventListener('resize', function () { align(); queue(); });
+    align();
+    spy();
   }
 
   load();
