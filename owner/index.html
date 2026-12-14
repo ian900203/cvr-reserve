@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; img-src 'none'; base-uri 'none'; form-action 'none'">
-<title>預備金明細｜Campus Vacation Rental 校園房地產</title>
+<title>房屋帳務明細｜Campus Vacation Rental 校園房地產</title>
 <!--
   屋主頁：屋主用自己的連結（…/owner/#k=連結碼）打開，只看得到自己那個帳戶。
   這一頁本身不含任何資料；打開時才用連結碼向公司帳號的小程式（owner-api/）要資料。
@@ -132,7 +132,7 @@ button.mon{width:100%;background:none;border-left:0;border-right:0;border-bottom
 <nav class="rail" id="rail" aria-label="頁面導覽"></nav>
 <main class="wrap">
   <div class="brand">Campus Vacation Rental 校園房地產</div>
-  <h1>預備金明細</h1>
+  <h1>房屋帳務明細</h1>
   <div id="out" aria-live="polite"><p class="loading">讀取中…</p></div>
   <noscript><div class="card msg">此頁面需要開啟 JavaScript 才能顯示。</div></noscript>
 </main>
@@ -324,7 +324,7 @@ button.mon{width:100%;background:none;border-left:0;border-right:0;border-bottom
     if (d.units && d.units.length) prop.appendChild(el('span', null, d.units.join('、')));
     var main = el('div', 'card main ' + st, null, prop);
     if (d.anchored) {
-      main.appendChild(el('div', 'lab', '預備金餘額'));
+      main.appendChild(el('div', 'lab', '維護預備金餘額'));
       main.appendChild(el('div', 'big', money(d.balance)));
       var pill = st === 'ok' ? '餘額充足' : st === 'low' ? '低於最低水位' : '預備金已用完，目前代墊 ' + money(-d.balance);
       main.appendChild(el('div', 'pill', pill));
@@ -590,7 +590,7 @@ button.mon{width:100%;background:none;border-left:0;border-right:0;border-bottom
       return a;
     }
     var sheetUrl = safeUrl(L.sheet, 'sheet'), driveUrl = safeUrl(L.receipts, 'folder');
-    if (sheetUrl) items.push(link('sheet', 'sheet', '記帳試算表', 'Google 試算表・完整收支紀錄', sheetUrl));
+    if (sheetUrl) items.push(link('sheet', 'sheet', '記帳試算表', 'Google 試算表・完整帳務紀錄', sheetUrl));
     if (driveUrl) items.push(link('drive', 'folder', '憑證照片', 'Google 雲端硬碟・轉帳截圖', driveUrl));
     if (!items.length) return null;
     var c = el('div', 'card', null, el('div', 'sec', '資料來源'));
