@@ -8,7 +8,9 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; img-src 'none'; base-uri 'none'; form-action 'none'">
 <title>房屋帳務明細｜Campus Vacation Rental 校園房地產</title>
 <!--
-  屋主頁：屋主用自己的連結（…/owner/#k=連結碼）打開，只看得到自己那個帳戶。
+  屋主頁：屋主用自己的連結（…/owner/#k=連結碼）打開，只看得到自己名下的房源。
+  2026-12-18 起一位屋主一個連結：名下不只一間時，問候語下面多一排房屋名稱可以切換（只有一間的屋主，畫面跟以前完全一樣）。
+  連結後面可以加 &p=房源短代號，打開就先看那一間（通知信裡的連結會帶）。
   這一頁本身不含任何資料；打開時才用連結碼向公司帳號的小程式（owner-api/）要資料。
   給屋主看：預備金餘額（有填才有）、近 12 個月支出（合計與各類別）、支出明細（按月份，可依類別篩選；從預備金付的標「預備金支付」）。
   用字是正式的對帳單寫法（2026-12-10 Ian：「一般正式的哪會寫這樣」）。
@@ -82,6 +84,13 @@ button.mon{width:100%;background:none;border-left:0;border-right:0;border-bottom
 /* 用滑鼠的人沒辦法橫向滑動：電腦（有滑鼠）改成換行顯示；手機仍是一排、用手指滑 */
 @media (hover:hover) and (pointer:fine){.chips{flex-wrap:wrap;overflow:visible}}
 .tag{display:inline-block;background:var(--okbg);color:var(--ok);font-size:11.5px;font-weight:700;border-radius:999px;padding:0 8px;margin-left:7px;vertical-align:1px}
+/* 名下不只一間房屋時的切換列（只有一間的屋主不會出現） */
+.pick{margin:0 0 12px}
+.pick .plab{color:var(--mute);font-size:13.5px;margin:0 2px 6px}
+.pick .chips{margin:0;flex-wrap:wrap;overflow:visible}
+.pick .chip{font-size:14.5px;padding:7px 16px;color:var(--ink);max-width:100%;text-align:left;overflow-wrap:anywhere}
+.pick .chip.on{color:#fff}
+.pick .chip:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
 
 /* ===== 電腦版（螢幕寬 1024px 以上、資料讀到之後才啟用）：左邊圖示欄、中間維持原本的內容、右邊資料來源與圖表。手機與平板維持原樣 ===== */
 .rail,.sidecol,.cico,.sico{display:none}
@@ -169,6 +178,9 @@ button.mon{width:100%;background:none;border-left:0;border-right:0;border-bottom
   var hit = /(?:^#|&)k=([a-f0-9]{32})(?:&|$)/i.exec(location.hash || '');
   if (!hit) { problem('此連結不完整，無法開啟。請向 Campus Vacation Rental 團隊索取您的連結。'); return; }
   var key = hit[1].toLowerCase();
+  // 連結後面的 &p=…：名下不只一間時，先看哪一間（通知信裡的連結會帶；沒有就看第一間）
+  var want = /(?:^#|&)p=([a-z0-9]{1,16})(?:&|$)/i.exec(location.hash || '');
+  want = want ? want[1].toLowerCase() : '';
 
   function load() {
     var ctrl = typeof AbortController === 'function' ? new AbortController() : null;
@@ -183,7 +195,7 @@ button.mon{width:100%;background:none;border-left:0;border-right:0;border-bottom
           else problem('目前暫時無法開啟，請稍後再試。如持續無法開啟，請聯絡 Campus Vacation Rental 團隊。');
           return;
         }
-        render(d);
+        renderAll(d);
       })
       .catch(function () {
         clearTimeout(timer);
@@ -314,6 +326,38 @@ button.mon{width:100%;background:none;border-left:0;border-right:0;border-bottom
     return { line: line, labels: el('div', 'mlab', null, el('span', null, '最低水位 ' + money(threshold))) };
   }
 
+  // 一位屋主一個連結：資料端把第一間放最外層、其餘的放 others。只有一間時跟以前完全一樣。
+  var props = [], current = 0, loadedAt = '';
+  function renderAll(d) {
+    props = [d].concat(Array.isArray(d.others) ? d.others.filter(function (x) { return x && typeof x === 'object'; }) : []);
+    current = 0;
+    if (want) props.forEach(function (p, i) { if (String(p.pid || '').toLowerCase() === want) current = i; });
+    loadedAt = nowText();
+    render(props[current]);
+  }
+  // 名下不只一間：問候語下面一排房屋名稱，點了換一間（整頁重畫成那一間，其他都不變）
+  function propPicker() {
+    if (props.length < 2) return null;
+    var bar = el('div', 'chips');
+    bar.setAttribute('role', 'group');
+    bar.setAttribute('aria-label', '選擇房屋');
+    props.forEach(function (p, i) {
+      var b = el('button', 'chip' + (i === current ? ' on' : ''), p.property || ('房屋 ' + (i + 1)));
+      b.type = 'button';
+      b.setAttribute('aria-pressed', i === current ? 'true' : 'false');
+      b.setAttribute('data-prop', String(i));
+      b.addEventListener('click', function () {
+        if (i === current) return;
+        current = i;
+        render(props[current]);
+        var again = out.querySelector('[data-prop="' + i + '"]');
+        if (again) again.focus();
+      });
+      bar.appendChild(b);
+    });
+    return el('div', 'pick', null, el('div', 'plab', '您的房屋（共 ' + props.length + ' 間），請選擇要查看的房屋：'), bar);
+  }
+
   function render(d) {
     var year = (d.asOf || '').slice(0, 4) || String(new Date().getFullYear());
     var st = d.anchored ? d.status : 'unset';
@@ -338,9 +382,9 @@ button.mon{width:100%;background:none;border-left:0;border-right:0;border-bottom
         ? '預備金餘額整理中，完成後將於此處顯示。以下為近 12 個月的支出。'
         : '預備金資料整理中，完成後將於此處顯示餘額。'));
     }
-    main.appendChild(el('div', 'upd', '更新時間 ' + nowText()));
+    main.appendChild(el('div', 'upd', '更新時間 ' + (loadedAt || nowText())));
 
-    var nodes = [hi, main];
+    var nodes = [hi, propPicker(), main];
     if (d.anchored) {
       var calc = el('div', 'card', null, el('div', 'sec', '餘額計算'));
       var calcRows = el('div', 'list');
@@ -607,11 +651,34 @@ button.mon{width:100%;background:none;border-left:0;border-right:0;border-bottom
   }
 
   // 資料讀到、畫完之後呼叫：補上電腦版才有的東西。右邊沒有任何內容可放時，維持原本的單欄。
+  // 換房屋時會再呼叫一次（整個重畫）；捲動與視窗大小的監聽只掛一次，看的是現在這一間的 deco。
+  var deco = null, decoBound = false, decoQueued = false;
+  function decoAlign() {   // 右邊從第一張卡片的高度開始排，不跟頁首的字擠在一起
+    if (!deco) return;
+    var m = out.querySelector('.card.main');
+    if (m && deco.wrap) deco.col.style.paddingTop = Math.max(0, Math.round(m.getBoundingClientRect().top - deco.wrap.getBoundingClientRect().top)) + 'px';
+  }
+  function decoSpy() {     // 圖示欄標出現在看到哪一段
+    decoQueued = false;
+    if (!deco) return;
+    var found = deco.found, cur = 0, page = document.documentElement;
+    found.forEach(function (f, i) { var n = f.id ? document.getElementById(f.id) : null; if (n && n.getBoundingClientRect().top <= 140) cur = i; });
+    if (page.scrollHeight > window.innerHeight + 4 && window.innerHeight + window.pageYOffset >= page.scrollHeight - 2) cur = found.length - 1;
+    found.forEach(function (f, i) {
+      f.btn.className = i === cur ? 'on' : '';
+      if (i === cur) f.btn.setAttribute('aria-current', 'true'); else f.btn.removeAttribute('aria-current');
+    });
+  }
+  function decoQueue() { if (!decoQueued) { decoQueued = true; window.requestAnimationFrame(decoSpy); } }
   function decorate(d, rows) {
     var shell = document.getElementById('shell'), rail = document.getElementById('rail'), side = document.getElementById('side');
     if (!shell || !rail || !side) return;
     var parts = [sourcesCard(d), monthlyCard(rows, d.asOf), d.anchored ? balanceCard(d, rows) : null].filter(function (c) { return c; });
-    if (!parts.length) return;
+    if (!parts.length) {
+      // 這一間右邊沒有東西可放：回到單欄（換房屋時，上一間的圖和圖示欄要拿掉）
+      if (deco) { shell.className = 'shell'; rail.textContent = ''; side.textContent = ''; side.parentNode.style.paddingTop = ''; deco = null; }
+      return;
+    }
     var found = [{ id: '', label: '總覽', ic: 'home' }];
     var secMap = { '餘額計算': ['sec-calc', '餘額', 'wallet'], '近 12 個月支出': ['sec-sum', '統計', 'chart'], '支出明細': ['sec-detail', '明細', 'list'] };
     [].forEach.call(out.querySelectorAll('.card'), function (c) {
@@ -635,26 +702,14 @@ button.mon{width:100%;background:none;border-left:0;border-right:0;border-bottom
     });
     shell.className = 'shell ready';
 
-    var wrap = shell.querySelector('.wrap'), col = side.parentNode, queued = false;
-    function align() {   // 右邊從第一張卡片的高度開始排，不跟頁首的字擠在一起
-      var m = out.querySelector('.card.main');
-      if (m && wrap) col.style.paddingTop = Math.max(0, Math.round(m.getBoundingClientRect().top - wrap.getBoundingClientRect().top)) + 'px';
+    deco = { found: found, wrap: shell.querySelector('.wrap'), col: side.parentNode };
+    if (!decoBound) {
+      decoBound = true;
+      window.addEventListener('scroll', decoQueue, { passive: true });
+      window.addEventListener('resize', function () { decoAlign(); decoQueue(); });
     }
-    function spy() {     // 圖示欄標出現在看到哪一段
-      queued = false;
-      var cur = 0, page = document.documentElement;
-      found.forEach(function (f, i) { var n = f.id ? document.getElementById(f.id) : null; if (n && n.getBoundingClientRect().top <= 140) cur = i; });
-      if (page.scrollHeight > window.innerHeight + 4 && window.innerHeight + window.pageYOffset >= page.scrollHeight - 2) cur = found.length - 1;
-      found.forEach(function (f, i) {
-        f.btn.className = i === cur ? 'on' : '';
-        if (i === cur) f.btn.setAttribute('aria-current', 'true'); else f.btn.removeAttribute('aria-current');
-      });
-    }
-    function queue() { if (!queued) { queued = true; window.requestAnimationFrame(spy); } }
-    window.addEventListener('scroll', queue, { passive: true });
-    window.addEventListener('resize', function () { align(); queue(); });
-    align();
-    spy();
+    decoAlign();
+    decoSpy();
   }
 
   load();
