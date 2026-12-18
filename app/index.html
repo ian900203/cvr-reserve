@@ -6,8 +6,9 @@
 <meta name="robots" content="noindex, nofollow">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <title>Host 儀表板</title>
-<!-- 把 Host 儀表板裝成 App 的頁面（2026-12-18 加）。這一頁不放任何資料；儀表板本體在公司 Google 帳號的 Apps Script 上。
-     在瀏覽器分頁打開：顯示圖示和安裝說明（Chrome 看到 manifest，網址列右邊會出現安裝圖示）。
+<!-- 把 Host 儀表板裝成 App 的頁面（2026-12-18 加；同一天改成只留一顆按鈕）。這一頁不放任何資料；儀表板本體在公司 Google 帳號的 Apps Script 上。
+     在瀏覽器分頁打開：圖示、名稱，加一顆按鈕。Chrome 說可以安裝時是「安裝」；裝好之後、或這個瀏覽器不能安裝時是「開啟」（進儀表板）。
+     iPhone、iPad 的瀏覽器不讓網頁自己跳出安裝視窗，所以那裡只放一行做法，沒有按鈕。
      裝好的 App 打開（網址帶 ?open=1，或視窗是獨立 App）：直接轉到首頁，首頁再轉到儀表板。儀表板的網址只寫在首頁一個地方。 -->
 <!-- 圖示檔網址後面的 ?v= 數字：換圖示時加一，瀏覽器才會馬上抓新的。manifest 的網址不要改（改了，已經裝好的 App 可能就不再更新）。 -->
 <link rel="manifest" href="manifest.webmanifest">
@@ -36,22 +37,20 @@
   html, body { margin: 0; }
   body { background: var(--bg); color: var(--ink); font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif; -webkit-text-size-adjust: 100%; }
   main { max-width: 420px; margin: 0 auto; padding: 12vh 20px 40px; text-align: center; }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 32px 24px 26px; }
-  .logo { display: block; width: 96px; height: 96px; margin: 0 auto 14px; }
-  h1 { font-size: 24px; margin: 0; }
-  .sub { color: var(--mute); font-size: 14px; margin: 2px 0 0; }
-  .install { margin-top: 22px; }
-  button { font: inherit; font-weight: 600; color: #fff; background: var(--brand); border: 0; border-radius: 10px; padding: 12px 22px; min-height: 46px; width: 100%; cursor: pointer; }
-  button:hover { background: #1a44b8; }
-  button:focus-visible, a:focus-visible { outline: 3px solid #9db8ff; outline-offset: 2px; }
-  button[disabled] { opacity: .6; cursor: default; }
-  button[hidden] { display: none; }
-  .how { color: var(--ink); font-size: 15px; margin: 14px 0 0; text-align: left; }
-  .after { color: var(--mute); font-size: 14px; margin: 8px 0 0; text-align: left; }
-  .open { margin: 18px 0 0; font-size: 14px; }
-  a { color: var(--brand); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 36px 24px 32px; }
+  .logo { display: block; width: 96px; height: 96px; margin: 0 auto 16px; }
+  h1 { font-size: 24px; line-height: 1.3; margin: 0; }
+  .sub { color: var(--mute); font-size: 14px; margin: 4px 0 0; }
+  /* 按鈕的位置先留著（46px）：要等瀏覽器說能不能安裝才知道放哪一顆，先留位置卡片才不會跳 */
+  .action { margin-top: 26px; min-height: 46px; }
+  .btn { display: block; width: 100%; min-height: 46px; padding: 11px 22px; font: inherit; font-weight: 600; line-height: 24px; color: #fff; background: var(--brand); border: 0; border-radius: 10px; text-align: center; text-decoration: none; cursor: pointer; }
+  .btn:hover { background: #1a44b8; }
+  .btn:focus-visible { outline: 3px solid #9db8ff; outline-offset: 2px; }
+  .btn[disabled] { opacity: .6; cursor: default; }
+  .how { margin: 0; padding: 11px 0; font-size: 15px; line-height: 24px; color: var(--ink); }
+  [hidden] { display: none !important; }
   .opening-note { display: none; color: var(--mute); margin: 14px 0 0; }
-  .opening .install, .opening .open, .opening .sub { display: none; }
+  .opening .action, .opening .sub { display: none; }
   .opening .opening-note { display: block; }
 </style>
 </head>
@@ -61,50 +60,63 @@
     <img class="logo" src="icon-192.png?v=2" width="96" height="96" alt="">
     <h1>Host 儀表板</h1>
     <p class="sub">Campus Vacation Rental 內部工具</p>
-    <div class="install">
-      <button id="install" type="button" hidden>安裝成 App</button>
-      <p class="how" id="how">在 Chrome 網址列的最右邊，按安裝圖示，就會裝成一個 App。</p>
-      <p class="after" id="after">裝好之後，從桌面或應用程式清單打開「Host 儀表板」，會直接進儀表板。</p>
+    <div class="action">
+      <button class="btn" id="install" type="button" hidden>安裝</button>
+      <a class="btn" id="open" href="/" hidden>開啟</a>
+      <p class="how" id="how" hidden>按「分享」，再選「加入主畫面」</p>
     </div>
-    <p class="open"><a href="/">不安裝，直接打開</a></p>
     <p class="opening-note">正在打開 Host 儀表板</p>
   </div>
 </main>
 <script>
 (function () {
-  var btn = document.getElementById('install'), how = document.getElementById('how'), after = document.getElementById('after');
+  var btn = document.getElementById('install'), open = document.getElementById('open'), how = document.getElementById('how');
   var ua = navigator.userAgent || '', saved = null;
-  var android = /Android/.test(ua);
-  var ios = !android && (/iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
-  if (android) how.textContent = '在 Android 手機：用 Chrome 開這一頁，按右上角的選單，選「加到主畫面」，再按「安裝」。';
-  else if (ios) how.textContent = '在 iPhone 或 iPad：按「分享」，再選「加入主畫面」。';
-  if (ios || android) after.textContent = '裝好之後，從主畫面打開「Host 儀表板」，會直接進儀表板。';
+  var ios = !/Android/.test(ua) && (/iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
 
-  // Chrome 判斷可以安裝時才會給這個事件；有了才顯示按鈕。沒有按鈕也可以用網址列的安裝圖示。
+  // 畫面上一次只放一樣：「安裝」、「開啟」，或 iPhone 的那一行做法。
+  function show(what) {
+    btn.hidden = what !== 'install';
+    open.hidden = what !== 'open';
+    how.hidden = what !== 'ios';
+    document.documentElement.setAttribute('data-state', what);
+  }
+  function openUnlessInstallable() { if (saved) { btn.disabled = false; show('install'); } else show('open'); }
+
+  if (ios) show('ios');                                           // iPhone、iPad：網頁不能自己跳出安裝視窗
+  else if (!('onbeforeinstallprompt' in window)) show('open');    // 不會給安裝事件的瀏覽器（Firefox、Safari）
+  else setTimeout(openUnlessInstallable, 2500);                   // Chrome：等它判斷能不能安裝；等不到，多半是已經裝過了
+
+  // Chrome 判斷可以安裝時才會給這個事件；有了才顯示「安裝」。
   window.addEventListener('beforeinstallprompt', function (e) {
     e.preventDefault();
     saved = e;
-    btn.hidden = false;
+    btn.disabled = false;
+    show('install');
     document.documentElement.setAttribute('data-installable', '1');
   });
   btn.addEventListener('click', function () {
     if (!saved) return;
     var p = saved;
-    saved = null;
-    btn.hidden = true;            // 一個事件只能問一次；使用者按取消的話，Chrome 之後會再給新的事件，按鈕會再出現
+    saved = null;                 // 一個事件只能問一次
+    btn.disabled = true;
     p.prompt();
+    if (p.userChoice && p.userChoice.then) p.userChoice.then(function (r) {
+      if (r && r.outcome === 'accepted') show('open');
+      else setTimeout(openUnlessInstallable, 1500);   // 按了取消：Chrome 通常會馬上再給一次事件，按鈕就恢復；沒有再給就改成「開啟」
+    }, function () { setTimeout(openUnlessInstallable, 1500); });
   });
 
-  // 安裝完成：Chrome 會把這個分頁搬進新的 App 視窗，這時就直接進儀表板
+  // 安裝完成：電腦上 Chrome 會把這個分頁搬進新的 App 視窗，這時就直接進儀表板；手機上分頁留在原地，按鈕變成「開啟」。
   function goIfInApp() { if (window.hostAppInApp()) window.hostAppGo(); }
   try {
     var mq = window.matchMedia('(display-mode: standalone)');
     if (mq.addEventListener) mq.addEventListener('change', goIfInApp); else if (mq.addListener) mq.addListener(goIfInApp);
   } catch (e) {}
   window.addEventListener('appinstalled', function () {
-    btn.hidden = true;
+    saved = null;
+    show('open');
     document.documentElement.setAttribute('data-installed', '1');
-    how.textContent = '已經安裝好了。';
     var n = 0, timer = setInterval(function () { goIfInApp(); if (++n > 20) clearInterval(timer); }, 300);
   });
 })();
