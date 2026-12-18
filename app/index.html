@@ -2,14 +2,17 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; manifest-src 'self'; frame-src https://script.google.com; base-uri 'none'; form-action 'none'">
 <title>Host 儀表板</title>
-<!-- 把 Host 儀表板裝成 App 的頁面（2026-12-18 加；同一天改成只留一顆按鈕）。這一頁不放任何資料；儀表板本體在公司 Google 帳號的 Apps Script 上。
+<!-- 把 Host 儀表板裝成 App 的頁面，也是裝好的 App 打開時的那一頁（2026-12-18 加）。這一頁不放任何資料；儀表板本體在公司 Google 帳號的 Apps Script 上。
      在瀏覽器分頁打開：圖示、名稱，加一顆按鈕。Chrome 說可以安裝時是「安裝」；裝好之後、或這個瀏覽器不能安裝時是「開啟」（進儀表板）。
      iPhone、iPad 的瀏覽器不讓網頁自己跳出安裝視窗，所以那裡只放一行做法，沒有按鈕。
-     裝好的 App 打開（網址帶 ?open=1，或視窗是獨立 App）：直接轉到首頁，首頁再轉到儀表板。儀表板的網址只寫在首頁一個地方。 -->
+     裝好的 App 打開（網址帶 ?open=1，或視窗是獨立 App）：把儀表板放進這一頁的框裡顯示。這樣畫面留在我們自己的網址上，
+     上面不會有 Chrome 的網址列，也不會有 Google 的「這個應用程式是由 Google Apps Script 的使用者建立」。
+     框裡的儀表板起來時會跟這一頁說一聲；等不到（沒登入 Google、瀏覽器擋掉、還沒授權），就改走原本的路：轉到首頁，首頁再轉到 Google 的網址。
+     viewport 的 interactive-widget=resizes-content：手機鍵盤跳出來時讓框跟著變矮，框裡正在打字的欄位才不會被鍵盤蓋住。 -->
 <!-- 圖示檔網址後面的 ?v= 數字：換圖示時加一，瀏覽器才會馬上抓新的。manifest 的網址不要改（改了，已經裝好的 App 可能就不再更新）。 -->
 <link rel="manifest" href="manifest.webmanifest">
 <!-- App 上下列的顏色（手機最上面那一列和最下面的導覽列）。跟頁面底色一樣，才不會多出一條顏色；manifest 的 theme_color 也要同一個值。 -->
@@ -20,14 +23,67 @@
 <script>
 (function () {
   var HOME = '/';
+  // 儀表板本體的網址。要跟首頁（subdomain/index.html）轉址去的那一個一樣；換部署時兩邊一起改。
+  var DASHBOARD = 'https://script.google.com/a/~/macros/s/AKfycbwtAH04BX6F8VV7JeROcPGpUYoWcP8Pp54yWQH_oSEXR3spmr5PTiKJmfoW_j36MlZ_fA/exec';
+  var MEMO = 'hostEmbed';                              // 這台裝置上次把儀表板放進框裡有沒有成功（記在瀏覽器裡）
+  var RETRY_AFTER_MIN = [10, 60, 360, 1440, 10080];    // 連續失敗第幾次，就隔多久才再試（分鐘）；成功一次就歸零
+  var AFTER_LOAD_MS = 8000, TOTAL_MS = 15000;          // 框載完後等儀表板回話的時間；從頭算起最多等多久
+  var started = false;
+
   // 只認「獨立 App 視窗」這一種。別的 App 內建的瀏覽器可能回報 minimal-ui，那不是裝好的 App，不能在那裡就跳走（會看不到安裝頁）。
   window.hostAppInApp = function () {
     try { if (window.matchMedia('(display-mode: standalone)').matches) return true; } catch (e) {}
     return window.navigator.standalone === true;
   };
+
+  function memo() { try { return JSON.parse(localStorage.getItem(MEMO) || '{}') || {}; } catch (e) { return {}; } }
+  function remember(ok) {
+    try { localStorage.setItem(MEMO, JSON.stringify({ fails: ok ? 0 : (memo().fails || 0) + 1, at: Date.now() })); } catch (e) {}
+  }
+  // 要不要試著把儀表板放進框裡。網址加 ?embed=0 是一律不放，?embed=1 是不管上次結果再試一次（查問題用）。
+  function canEmbed() {
+    if (window.top !== window) return false;                       // 這一頁自己被別人放進框裡：不放
+    if (/[?&]embed=0(?:&|$)/.test(location.search)) return false;
+    if (!('onbeforeinstallprompt' in window)) return false;        // 只有 Chrome 這一類瀏覽器；iPhone、Safari、Firefox 不會把 Google 的登入帶進框裡
+    if (/[?&]embed=1(?:&|$)/.test(location.search)) return true;
+    var m = memo();
+    if (!m.fails) return true;
+    return Date.now() - (m.at || 0) >= RETRY_AFTER_MIN[Math.min(m.fails, RETRY_AFTER_MIN.length) - 1] * 60000;
+  }
+  function embed() {
+    var done = false, afterLoad = null, total = null;
+    var frame = document.createElement('iframe');
+    function giveUp() {
+      if (done) return;
+      done = true;
+      remember(false);
+      location.replace(HOME);       // 原本的路：首頁再轉到 Google 的網址
+    }
+    window.addEventListener('message', function (e) {
+      if (done || !e.data || e.data.type !== 'host-dashboard-ready') return;
+      if (!/^https:\/\/([a-z0-9-]+\.)+googleusercontent\.com$/.test(e.origin)) return;   // 儀表板的程式跑在 Google 給的這種網址上
+      done = true;
+      clearTimeout(afterLoad);
+      clearTimeout(total);
+      remember(true);
+      window.hostDash = { depth: e.data.depth, chain: e.data.chain };      // 查問題用：儀表板外面包了幾層
+      document.documentElement.className = 'embedded';                     // 拿掉「正在打開」，露出儀表板
+      try { e.source.postMessage({ type: 'host-shell', standalone: window.hostAppInApp() }, e.origin); } catch (x) {}
+    });
+    frame.id = 'dash';
+    frame.title = 'Host 儀表板';
+    frame.setAttribute('allow', 'clipboard-write');                        // 儀表板的「複製連結」要用
+    frame.addEventListener('load', function () { if (!done && !afterLoad) afterLoad = setTimeout(giveUp, AFTER_LOAD_MS); });
+    total = setTimeout(giveUp, TOTAL_MS);
+    frame.src = DASHBOARD;
+    document.body.appendChild(frame);
+  }
   window.hostAppGo = function () {
+    if (started) return;
+    started = true;
     document.documentElement.className = 'opening';
-    location.replace(HOME);
+    if (!canEmbed()) { location.replace(HOME); return; }
+    if (document.body) embed(); else document.addEventListener('DOMContentLoaded', embed);
   };
   if (/[?&]open=1(?:&|$)/.test(location.search) || window.hostAppInApp()) window.hostAppGo();
 })();
@@ -53,6 +109,11 @@
   .opening-note { display: none; color: var(--mute); margin: 14px 0 0; }
   .opening .action, .opening .sub { display: none; }
   .opening .opening-note { display: block; }
+  /* 裝好的 App：儀表板放在這個框裡，鋪滿整個畫面。等它回話之前先看不到（透明），回話了才露出來。 */
+  #dash { position: fixed; top: 0; left: 0; width: 100%; height: 100%; height: 100dvh; border: 0; opacity: 0; pointer-events: none; }
+  .embedded #dash { opacity: 1; pointer-events: auto; }
+  .embedded main { display: none; }
+  .embedded body { overflow: hidden; }
 </style>
 </head>
 <body>
