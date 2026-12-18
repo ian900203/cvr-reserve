@@ -2,27 +2,101 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; frame-src https://script.google.com; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#f4f5f7">
+<link rel="icon" type="image/png" href="/app/favicon.png?v=2">
 <title>Host 儀表板｜Campus Vacation Rental 內部工具</title>
-<!-- 這一頁只做轉址，不放任何資料。Dashboard 本體在公司 Google 帳號的 Apps Script 上。
-     轉址目標先經過 Google 登入頁：沒登入會先登入；登入多個 Google 帳號時用第一個帳號開啟。
-     一打開就跳（用 replace，按上一頁不會又回到這裡）；畫面先是空白，3 秒還沒跳走才顯示「按這裡打開」。 -->
-<script>location.replace('https://accounts.google.com/ServiceLogin?continue=https%3A%2F%2Fscript.google.com%2Fa%2F~%2Fmacros%2Fs%2FAKfycbwtAH04BX6F8VV7JeROcPGpUYoWcP8Pp54yWQH_oSEXR3spmr5PTiKJmfoW_j36MlZ_fA%2Fexec');</script>
-<meta http-equiv="refresh" content="0; url=https://accounts.google.com/ServiceLogin?continue=https%3A%2F%2Fscript.google.com%2Fa%2F~%2Fmacros%2Fs%2FAKfycbwtAH04BX6F8VV7JeROcPGpUYoWcP8Pp54yWQH_oSEXR3spmr5PTiKJmfoW_j36MlZ_fA%2Fexec">
+<!-- 瀏覽器入口頁（2026-12-19 改成跟 App 路線一樣顯示在自己的網址裡，藏掉 Google 的灰色橫幅）。
+     這一頁不放任何資料；儀表板本體在公司 Google 帳號的 Apps Script 上。
+     Chrome 這一類瀏覽器會把儀表板放進滿版框裡，等儀表板回話（host-dashboard-ready）才露出來；
+     等不到（沒登入、沒授權、瀏覽器擋掉）或 iPhone／Safari／Firefox 就直接轉去原本的 Google 登入頁。
+     跟 subdomain/app/index.html 共用 localStorage 的 hostEmbed 失敗退避，避免 /app/ 退回首頁時重試卡住。 -->
+<script>
+(function () {
+  var FALLBACK = ('https://accounts.google.com/ServiceLogin?continue=https%3A%2F%2Fscript.google.com%2Fa%2F~%2Fmacros%2Fs%2FAKfycbwtAH04BX6F8VV7JeROcPGpUYoWcP8Pp54yWQH_oSEXR3spmr5PTiKJmfoW_j36MlZ_fA%2Fexec');
+  var DASHBOARD = decodeURIComponent(FALLBACK.split('continue=')[1]);
+  var MEMO = 'hostEmbed';
+  var RETRY_AFTER_MIN = [10, 60, 360, 1440, 10080];
+  var AFTER_LOAD_MS = 8000, TOTAL_MS = 15000;
+
+  function memo() { try { return JSON.parse(localStorage.getItem(MEMO) || '{}') || {}; } catch (e) { return {}; } }
+  function remember(ok) {
+    try { localStorage.setItem(MEMO, JSON.stringify({ fails: ok ? 0 : (memo().fails || 0) + 1, at: Date.now() })); } catch (e) {}
+  }
+  function canEmbed() {
+    if (window.top !== window) return false;
+    if (/[?&]embed=0(?:&|$)/.test(location.search)) return false;
+    if (!('onbeforeinstallprompt' in window)) return false;
+    if (/[?&]embed=1(?:&|$)/.test(location.search)) return true;
+    var m = memo();
+    if (!m.fails) return true;
+    return Date.now() - (m.at || 0) >= RETRY_AFTER_MIN[Math.min(m.fails, RETRY_AFTER_MIN.length) - 1] * 60000;
+  }
+  function embed() {
+    var done = false, afterLoad = null, total = null;
+    var frame = document.createElement('iframe');
+    function giveUp() {
+      if (done) return;
+      done = true;
+      remember(false);
+      location.replace(FALLBACK);
+    }
+    window.addEventListener('message', function (e) {
+      if (done || !e.data || e.data.type !== 'host-dashboard-ready') return;
+      if (!/^https:\/\/([a-z0-9-]+\.)+googleusercontent\.com$/.test(e.origin)) return;
+      done = true;
+      clearTimeout(afterLoad);
+      clearTimeout(total);
+      remember(true);
+      window.hostDash = { depth: e.data.depth, chain: e.data.chain };
+      document.documentElement.className = 'embedded';
+      try { e.source.postMessage({ type: 'host-shell', standalone: false }, e.origin); } catch (x) {}
+    });
+    frame.id = 'dash';
+    frame.title = 'Host 儀表板';
+    frame.setAttribute('allow', 'clipboard-write');
+    frame.addEventListener('load', function () { if (!done && !afterLoad) afterLoad = setTimeout(giveUp, AFTER_LOAD_MS); });
+    total = setTimeout(giveUp, TOTAL_MS);
+    frame.src = DASHBOARD;
+    document.body.appendChild(frame);
+  }
+  if (!canEmbed()) { location.replace(FALLBACK); return; }
+  document.documentElement.className = 'opening';
+  if (document.body) embed(); else document.addEventListener('DOMContentLoaded', embed);
+})();
+</script>
 <style>
-  html, body { background: #fff; }
-  body { font: 16px/1.7 -apple-system, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif; max-width: 32em; margin: 15vh auto; padding: 0 1.2em; color: #222; }
-  .slow { opacity: 0; animation: show 0s 3s forwards; }
-  @keyframes show { to { opacity: 1; } }
-  h1 { font-size: 1.25em; }
-  a { color: #0b57d0; }
+  :root { --bg:#f4f5f7; --card:#fff; --ink:#1b2430; --mute:#5f6b7a; --line:#e2e6ec; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { background: var(--bg); color: var(--ink); font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif; -webkit-text-size-adjust: 100%; }
+  main { display: none; max-width: 420px; margin: 0 auto; padding: 12vh 20px 40px; text-align: center; }
+  .opening main { display: block; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 36px 24px 32px; }
+  .logo { display: block; width: 96px; height: 96px; margin: 0 auto 16px; }
+  h1 { font-size: 24px; line-height: 1.3; margin: 0; }
+  .opening-note { color: var(--mute); margin: 14px 0 0; }
+  #dash { position: fixed; top: 0; left: 0; width: 100%; height: 100%; height: 100dvh; border: 0; opacity: 0; pointer-events: none; }
+  .embedded #dash { opacity: 1; pointer-events: auto; }
+  .embedded main { display: none; }
+  .embedded body { overflow: hidden; }
+  noscript { display: block; max-width: 420px; margin: 15vh auto; padding: 0 20px; text-align: center; }
+  noscript a { color: #1f4fd1; }
 </style>
 </head>
 <body>
-<div class="slow">
-<h1>Host 儀表板</h1>
-<p><a href="https://accounts.google.com/ServiceLogin?continue=https%3A%2F%2Fscript.google.com%2Fa%2F~%2Fmacros%2Fs%2FAKfycbwtAH04BX6F8VV7JeROcPGpUYoWcP8Pp54yWQH_oSEXR3spmr5PTiKJmfoW_j36MlZ_fA%2Fexec">沒有自動打開？按這裡</a></p>
-</div>
+<main>
+  <div class="card">
+    <img class="logo" src="/app/icon-192.png?v=2" width="96" height="96" alt="">
+    <h1>Host 儀表板</h1>
+    <p class="opening-note">正在打開 Host 儀表板</p>
+  </div>
+</main>
+<noscript>
+  <meta http-equiv="refresh" content="0; url=https://accounts.google.com/ServiceLogin?continue=https%3A%2F%2Fscript.google.com%2Fa%2F~%2Fmacros%2Fs%2FAKfycbwtAH04BX6F8VV7JeROcPGpUYoWcP8Pp54yWQH_oSEXR3spmr5PTiKJmfoW_j36MlZ_fA%2Fexec">
+  <p><a href="https://accounts.google.com/ServiceLogin?continue=https%3A%2F%2Fscript.google.com%2Fa%2F~%2Fmacros%2Fs%2FAKfycbwtAH04BX6F8VV7JeROcPGpUYoWcP8Pp54yWQH_oSEXR3spmr5PTiKJmfoW_j36MlZ_fA%2Fexec">開啟 Host 儀表板</a></p>
+</noscript>
 </body>
 </html>
