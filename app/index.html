@@ -73,10 +73,11 @@
 (function () {
   var btn = document.getElementById('install'), how = document.getElementById('how'), after = document.getElementById('after');
   var ua = navigator.userAgent || '', saved = null;
-  var ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  if (ios) how.textContent = '在 iPhone 或 iPad：按「分享」，再選「加入主畫面」。';
-  else if (/Android/.test(ua)) how.textContent = '在 Android 手機：用 Chrome 開這一頁，按右上角的選單，選「加到主畫面」，再按「安裝」。';
-  if (ios || /Android/.test(ua)) after.textContent = '裝好之後，從主畫面打開「Host 儀表板」，會直接進儀表板。';
+  var android = /Android/.test(ua);
+  var ios = !android && (/iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
+  if (android) how.textContent = '在 Android 手機：用 Chrome 開這一頁，按右上角的選單，選「加到主畫面」，再按「安裝」。';
+  else if (ios) how.textContent = '在 iPhone 或 iPad：按「分享」，再選「加入主畫面」。';
+  if (ios || android) after.textContent = '裝好之後，從主畫面打開「Host 儀表板」，會直接進儀表板。';
 
   // Chrome 判斷可以安裝時才會給這個事件；有了才顯示按鈕。沒有按鈕也可以用網址列的安裝圖示。
   window.addEventListener('beforeinstallprompt', function (e) {
