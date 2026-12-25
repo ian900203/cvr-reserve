@@ -18,8 +18,9 @@
   var FALLBACK = ('https://accounts.google.com/ServiceLogin?continue=https%3A%2F%2Fscript.google.com%2Fa%2F~%2Fmacros%2Fs%2FAKfycbwtAH04BX6F8VV7JeROcPGpUYoWcP8Pp54yWQH_oSEXR3spmr5PTiKJmfoW_j36MlZ_fA%2Fexec');
   var DASHBOARD = decodeURIComponent(FALLBACK.split('continue=')[1]);
   var MEMO = 'hostEmbed';
-  var RETRY_AFTER_MIN = [10, 60, 360, 1440, 10080];
-  var AFTER_LOAD_MS = 8000, TOTAL_MS = 15000;
+  // 失敗後隔多久再試、每次等多久：跟 subdomain/app/index.html 同一套（2026-12-26 改短），兩邊一起改。
+  var RETRY_AFTER_MIN = [60, 1440, 10080, 43200];
+  var WAIT_NORMAL = [6000, 12000], WAIT_RETRY = [3000, 6000];
 
   function memo() { try { return JSON.parse(localStorage.getItem(MEMO) || '{}') || {}; } catch (e) { return {}; } }
   function remember(ok) {
@@ -36,6 +37,7 @@
   }
   function embed() {
     var done = false, afterLoad = null, total = null;
+    var wait = memo().fails ? WAIT_RETRY : WAIT_NORMAL;
     var frame = document.createElement('iframe');
     function giveUp() {
       if (done) return;
@@ -57,8 +59,8 @@
     frame.id = 'dash';
     frame.title = 'Host 儀表板';
     frame.setAttribute('allow', 'clipboard-write');
-    frame.addEventListener('load', function () { if (!done && !afterLoad) afterLoad = setTimeout(giveUp, AFTER_LOAD_MS); });
-    total = setTimeout(giveUp, TOTAL_MS);
+    frame.addEventListener('load', function () { if (!done && !afterLoad) afterLoad = setTimeout(giveUp, wait[0]); });
+    total = setTimeout(giveUp, wait[1]);
     frame.src = DASHBOARD;
     document.body.appendChild(frame);
   }
