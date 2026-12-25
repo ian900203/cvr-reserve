@@ -26,8 +26,12 @@
   // 儀表板本體的網址。要跟首頁（subdomain/index.html）轉址去的那一個一樣；換部署時兩邊一起改。
   var DASHBOARD = 'https://script.google.com/a/~/macros/s/AKfycbwtAH04BX6F8VV7JeROcPGpUYoWcP8Pp54yWQH_oSEXR3spmr5PTiKJmfoW_j36MlZ_fA/exec';
   var MEMO = 'hostEmbed';                              // 這台裝置上次把儀表板放進框裡有沒有成功（記在瀏覽器裡）
-  var RETRY_AFTER_MIN = [10, 60, 360, 1440, 10080];    // 連續失敗第幾次，就隔多久才再試（分鐘）；成功一次就歸零
-  var AFTER_LOAD_MS = 8000, TOTAL_MS = 15000;          // 框載完後等儀表板回話的時間；從頭算起最多等多久
+  // 連續失敗第幾次，就隔多久才再試（分鐘）：1 小時、1 天、7 天、30 天；成功一次就歸零。
+  // 2026-12-26 改（Ian：手機打開要等快二十秒）：原本是 10 分、1 小時、6 小時、1 天、7 天，一天開一次的人每次都會重試、每次白等。
+  var RETRY_AFTER_MIN = [60, 1440, 10080, 43200];
+  // 等儀表板回話的時間（毫秒）：[框載完後等多久, 從頭算起最多等多久]。原本固定 8 秒／15 秒。
+  var WAIT_NORMAL = [6000, 12000];                     // 沒失敗過的裝置
+  var WAIT_RETRY = [3000, 6000];                       // 上次失敗、隔了一段時間再試：只短短試一下
   var started = false;
 
   // 只認「獨立 App 視窗」這一種。別的 App 內建的瀏覽器可能回報 minimal-ui，那不是裝好的 App，不能在那裡就跳走（會看不到安裝頁）。
@@ -52,6 +56,7 @@
   }
   function embed() {
     var done = false, afterLoad = null, total = null;
+    var wait = memo().fails ? WAIT_RETRY : WAIT_NORMAL;
     var frame = document.createElement('iframe');
     function giveUp() {
       if (done) return;
@@ -73,8 +78,8 @@
     frame.id = 'dash';
     frame.title = 'Host 儀表板';
     frame.setAttribute('allow', 'clipboard-write');                        // 儀表板的「複製連結」要用
-    frame.addEventListener('load', function () { if (!done && !afterLoad) afterLoad = setTimeout(giveUp, AFTER_LOAD_MS); });
-    total = setTimeout(giveUp, TOTAL_MS);
+    frame.addEventListener('load', function () { if (!done && !afterLoad) afterLoad = setTimeout(giveUp, wait[0]); });
+    total = setTimeout(giveUp, wait[1]);
     frame.src = DASHBOARD;
     document.body.appendChild(frame);
   }
