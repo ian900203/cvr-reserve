@@ -57,7 +57,7 @@ h1{font-size:23px;margin:4px 0 2px}
 .s{color:var(--mute);font-size:13px;margin-top:2px}
 .a{font-weight:650;font-variant-numeric:tabular-nums;white-space:nowrap}
 .tot .t,.tot .a{font-weight:750}
-.more{display:block;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);color:var(--brand);font:inherit;font-size:14.5px;font-weight:600;padding:12px 0 0;cursor:pointer}
+.more{display:block;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);color:var(--brand);font:inherit;font-size:14.5px;font-weight:600;padding:12px 0;min-height:44px;cursor:pointer}
 .empty{color:var(--mute);font-size:14.5px}
 .foot{color:var(--mute);font-size:13px;line-height:1.7;padding:2px 4px}
 .foot b{color:var(--ink)}
@@ -71,12 +71,13 @@ h1{font-size:23px;margin:4px 0 2px}
 .bar{height:6px;border-radius:3px;background:#e8ecf2;margin:5px 0 11px;overflow:hidden}
 .bar i{display:block;height:100%;background:var(--brand);border-radius:3px}
 .chips{display:flex;gap:8px;overflow-x:auto;margin:2px 0 8px;padding-bottom:2px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+@media (max-width:1023px){.chips{flex-wrap:wrap;overflow-x:visible}}
 .chips::-webkit-scrollbar{display:none}
-.chip{flex:none;font:inherit;font-size:13.5px;border:1px solid var(--line);border-radius:999px;padding:5px 14px;background:#fff;color:var(--mute);cursor:pointer}
+.chip{flex:none;font:inherit;font-size:13.5px;border:1px solid var(--line);border-radius:999px;padding:5px 14px;min-height:42px;background:#fff;color:var(--mute);cursor:pointer}
 .chip.on{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:650}
 .mon{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:13.5px;font-weight:700;color:var(--mute);margin:10px 0 0;padding:10px 0 0;border-top:2px solid var(--line)}
 .mon.first{border-top:0;margin-top:2px;padding-top:2px}
-button.mon{width:100%;background:none;border-left:0;border-right:0;border-bottom:0;font-family:inherit;text-align:left;cursor:pointer}
+button.mon{width:100%;background:none;border-left:0;border-right:0;border-bottom:0;font-family:inherit;text-align:left;cursor:pointer;min-height:44px;align-items:center}
 .mon.fold{font-weight:650;padding-bottom:2px}
 .chev{display:inline-block;transition:transform .15s}
 .mon.open .chev{transform:rotate(90deg)}
