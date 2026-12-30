@@ -192,9 +192,15 @@ h3{font-size:16px;margin:28px 0 8px}
     if (focus) { var n = document.getElementById(focus); if (n) { n.focus({ preventScroll: true }); n.scrollIntoView({ block: 'center' }); } }
   }
   function form(t, app) {
-    function pick(field, v, label, id) { return el('button', { type: 'button', id: id || null, 'aria-pressed': String(f[field] === v), text: label, onclick: function (e) { f[field] = v; keep(); Array.prototype.forEach.call(e.target.parentNode.children, function (b) { b.setAttribute('aria-pressed', String(b === e.target)); }); var fs = e.target.parentNode.parentNode; if (fs && fs.classList) fs.classList.remove('badset'); } }); }
+    /** 這一欄補好了：下面那句紅字提示一起拿掉，之後重畫（加照片、換語言）也不會再跳回來。 */
+    function fixed(k, box) {
+      if (st.bad === k) { st.bad = ''; if (st.err === k) st.err = ''; }
+      var m = box && box.querySelector ? box.querySelector('.errline') : null;
+      if (m && m.parentNode) m.parentNode.removeChild(m);
+    }
+    function pick(field, v, label, id) { return el('button', { type: 'button', id: id || null, 'aria-pressed': String(f[field] === v), text: label, onclick: function (e) { f[field] = v; keep(); Array.prototype.forEach.call(e.target.parentNode.children, function (b) { b.setAttribute('aria-pressed', String(b === e.target)); }); var fs = e.target.parentNode.parentNode; if (fs && fs.classList) fs.classList.remove('badset'); fixed(field, fs); } }); }
     function inp(id, k, label, at, opt) {
-      var a = { type: 'text', id: id, value: f[k], class: st.bad === k ? 'bad' : null, 'aria-invalid': st.bad === k ? 'true' : null, oninput: function (e) { f[k] = e.target.value; e.target.classList.remove('bad'); } };
+      var a = { type: 'text', id: id, value: f[k], class: st.bad === k ? 'bad' : null, 'aria-invalid': st.bad === k ? 'true' : null, oninput: function (e) { f[k] = e.target.value; e.target.classList.remove('bad'); e.target.removeAttribute('aria-invalid'); fixed(k, e.target.parentNode); } };
       for (var x in at) a[x] = at[x];
       return el('div', { class: at.wide ? 'wide' : null }, [el('label', { class: 'lb', for: id }, [label + ' ', opt ? el('span', { class: 'opt', text: t.opt }) : null]), el('input', a), miss(k)]);
     }
@@ -204,7 +210,7 @@ h3{font-size:16px;margin:28px 0 8px}
     var w = t.warn.split('911');   // 911 做成可以直接按的電話連結
     app.appendChild(el('div', { class: 'warn' }, w.length === 2 ? [w[0], el('a', { href: 'tel:911', text: '911' }), w[1]] : [t.warn]));
     app.appendChild(el('fieldset', { class: st.bad === 'kind' ? 'badset' : null }, [el('legend', { text: t.kind }), el('div', { class: 'kinds' }, Object.keys(t.kinds).map(function (k, i) { return pick('kind', k, t.kinds[k], i ? null : 'kd'); })), miss('kind')]));
-    app.appendChild(el('fieldset', null, [el('label', { class: 'lb', for: 'tx', text: t.text }), el('textarea', { id: 'tx', maxlength: '1000', placeholder: t.textPh, value: f.text, class: st.bad === 'text' ? 'bad' : null, oninput: function (e) { f.text = e.target.value; e.target.classList.remove('bad'); } }), miss('text')]));
+    app.appendChild(el('fieldset', null, [el('label', { class: 'lb', for: 'tx', text: t.text }), el('textarea', { id: 'tx', maxlength: '1000', placeholder: t.textPh, value: f.text, class: st.bad === 'text' ? 'bad' : null, oninput: function (e) { f.text = e.target.value; e.target.classList.remove('bad'); fixed('text', e.target.parentNode); } }), miss('text')]));
     var file = el('input', { type: 'file', class: 'vh', accept: 'image/*', multiple: true, tabindex: '-1', 'aria-hidden': 'true', onchange: function (e) { addPhotos(e.target.files); e.target.value = ''; } });
     app.appendChild(el('fieldset', null, [el('legend', null, [t.photos + ' ', el('span', { class: 'opt', text: t.photoOpt })]), el('div', { class: 'phs' }, f.photos.map(function (p, i) {
       return el('div', { class: 'ph' }, [el('img', { src: p, alt: '' }), el('button', { type: 'button', 'aria-label': t.remove, text: '×', onclick: function () { f.photos.splice(i, 1); draw(); } })]);
