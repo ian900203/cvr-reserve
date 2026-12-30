@@ -128,7 +128,9 @@ h3{font-size:16px;margin:28px 0 8px}
   function token() { var a = new Uint8Array(8), s = ''; crypto.getRandomValues(a); for (var i = 0; i < 8; i++) s += ('0' + a[i].toString(16)).slice(-2); return s.slice(0, 12); }
   function blank(old) { return { token: token(), kind: '', text: '', photos: [], unit: old ? old.unit : '', name: old ? old.name : '', phone: old ? old.phone : '', enter: '', urgent: false }; }
   /** 電話至少 7 個數字，或是一個 Email。「12345」「aaaaa」這種聯絡不到人的擋下來。 */
-  function contactOk(v) { v = String(v || '').trim(); return v.indexOf('@') >= 0 ? /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v) : v.replace(/\D/g, '').length >= 7; }
+  /** 中文輸入法打出來的全形英數和符號（０９１２、＠、。）換成半形，不然明明有填電話卻說沒填。 */
+  function half(v) { return String(v || '').replace(/[\uFF01-\uFF5E]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0xFEE0); }).replace(/\u3002/g, '.').replace(/\u3000/g, ' '); }
+  function contactOk(v) { v = half(v).trim(); return v.indexOf('@') >= 0 ? /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v) : v.replace(/\D/g, '').length >= 7; }
   // 寫到一半不小心重新整理或按到上一頁：字還在（只留在這個分頁，送出就清掉；照片不留）
   var DRAFT = 'repairDraft:' + (key ? key.slice(0, 8) : 's');
   function keep(clear) {
@@ -244,6 +246,7 @@ h3{font-size:16px;margin:28px 0 8px}
     // 照畫面由上到下檢查，少哪一個就停在哪一個
     if (!f.kind) { st.err = st.bad = 'kind'; draw('kd'); return; }
     if (f.text.trim().length < 3) { st.err = st.bad = 'text'; draw('tx'); return; }
+    f.phone = half(f.phone).trim();
     if (!contactOk(f.phone)) { st.err = st.bad = 'phone'; draw('ph'); return; }
     if (!f.enter) { st.err = st.bad = 'enter'; draw('en'); return; }
     st.busy = true; draw();
