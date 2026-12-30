@@ -62,6 +62,8 @@ h1{font-size:23px;margin:4px 0 2px}
 .foot{color:var(--mute);font-size:13px;line-height:1.7;padding:2px 4px}
 .foot b{color:var(--ink)}
 .msg{font-size:15.5px;line-height:1.7}
+.btnlink{display:block;margin-top:14px;background:var(--brand);color:#fff;text-align:center;border-radius:12px;padding:13px;font-weight:700;text-decoration:none}
+.back{display:inline-block;color:var(--brand);text-decoration:none;font-weight:650;min-height:44px;line-height:44px;padding-right:12px}
 .loading{color:var(--mute)}
 .sumbig{font-size:30px;font-weight:750;line-height:1.15;font-variant-numeric:tabular-nums;word-break:break-all}
 .subline{color:var(--mute);font-size:13.5px;margin-top:2px}
@@ -152,6 +154,8 @@ button.mon{width:100%;background:none;border-left:0;border-right:0;border-bottom
 (function () {
   'use strict';
   var API = 'https://script.google.com/macros/s/AKfycbzXqsY8hYsoD_nWPId5rrSx54TZQIkJJDhsdz5gAz9s6y2GTSceaMKBF6AqZGiyku4lEA/exec';
+  // 客戶登入開放了沒（/login/）。false＝只認連結碼，跟以前一樣；開放那天改成 true 再發布
+  var PORTAL = false;
   var out = document.getElementById('out');
 
   function el(tag, cls, text) {
@@ -173,12 +177,25 @@ button.mon{width:100%;background:none;border-left:0;border-right:0;border-bottom
 
   function show(nodes) { out.textContent = ''; nodes.forEach(function (n) { if (n) out.appendChild(n); }); }
   function problem(text) {
+    document.title = '無法開啟｜Campus Vacation Rental';
     show([el('div', 'card msg', text), el('div', 'foot', '如有疑問，請聯絡 Campus Vacation Rental 團隊。')]);
   }
 
   var hit = /(?:^#|&)k=([a-f0-9]{32})(?:&|$)/i.exec(location.hash || '');
-  if (!hit) { problem('此連結不完整，無法開啟。請向 Campus Vacation Rental 團隊索取您的連結。'); return; }
-  var key = hit[1].toLowerCase();
+  // 同一個分頁換了連結（貼上另一個連結、或從登入頁點另一間）：整頁重讀，不留上一份資料
+  window.addEventListener('hashchange', function () { location.reload(); });
+  // 2026-12-30：沒有連結碼，就看這台裝置有沒有登入（/login/ 登入後記在 cvrSession）。有＝用登入的身分要資料；沒有＝請他先登入
+  function session() { try { var o = JSON.parse(localStorage.getItem('cvrSession') || 'null'); return o && typeof o.t === 'string' && o.x > Date.now() ? o : null; } catch (e) { return null; } }
+  var signedIn = PORTAL && !hit && !!session();
+  if (!hit && !PORTAL) { problem('此連結不完整，無法開啟。請向 Campus Vacation Rental 團隊索取您的連結。'); return; }
+  if (!hit && !signedIn) {
+    var go = el('a', 'btnlink', '前往登入');
+    go.href = '/login/';
+    show([el('div', 'card msg', '請先登入，才能查看您的房屋帳務明細。', go), el('div', 'foot', '如有疑問，請聯絡 Campus Vacation Rental 團隊。')]);
+    return;
+  }
+  var key = hit ? hit[1].toLowerCase() : '';
+  function backLink() { var a = el('a', 'back', '‹ 我的帳戶'); a.href = '/login/'; return a; }
   // 連結後面的 &p=…：名下不只一間時，先看哪一間（通知信裡的連結會帶；沒有就看第一間）
   var want = /(?:^#|&)p=([a-z0-9]{1,16})(?:&|$)/i.exec(location.hash || '');
   want = want ? want[1].toLowerCase() : '';
@@ -187,11 +204,15 @@ button.mon{width:100%;background:none;border-left:0;border-right:0;border-bottom
     var ctrl = typeof AbortController === 'function' ? new AbortController() : null;
     var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 45000);
     // 連結碼放在送出的內容裡（不放網址上）；不加自訂標頭，瀏覽器就不用先問一次
-    fetch(API, { method: 'POST', body: JSON.stringify({ k: key }), cache: 'no-store', credentials: 'omit', redirect: 'follow', signal: ctrl ? ctrl.signal : undefined })
+    var sess = signedIn ? session() : null;
+    if (signedIn && !sess) { location.replace('/login/'); return; }
+    fetch(API, { method: 'POST', body: JSON.stringify(sess ? { s: sess.t, a: 'owner' } : { k: key }), cache: 'no-store', credentials: 'omit', redirect: 'follow', signal: ctrl ? ctrl.signal : undefined })
       .then(function (res) { if (!res.ok) throw new Error('http ' + res.status); return res.json(); })
       .then(function (d) {
         clearTimeout(timer);
         if (!d || d.ok !== true) {
+          if (signedIn && d && d.error === 'signin') { try { localStorage.removeItem('cvrSession'); } catch (e) {} location.replace('/login/'); return; }
+          if (signedIn && d && d.error === 'gone') { show([backLink(), el('div', 'card msg', '這個帳號目前沒有可以查看的房屋帳務明細。'), el('div', 'foot', '如有疑問，請聯絡 Campus Vacation Rental 團隊。')]); return; }
           if (d && (d.error === 'invalid' || d.error === 'gone')) problem('此連結已失效，可能已更換為新連結。請向 Campus Vacation Rental 團隊索取。');
           else problem('目前暫時無法開啟，請稍後再試。如持續無法開啟，請聯絡 Campus Vacation Rental 團隊。');
           return;
@@ -385,7 +406,7 @@ button.mon{width:100%;background:none;border-left:0;border-right:0;border-bottom
     }
     main.appendChild(el('div', 'upd', '更新時間 ' + (loadedAt || nowText())));
 
-    var nodes = [hi, propPicker(), main];
+    var nodes = [signedIn ? backLink() : null, hi, propPicker(), main];
     if (d.anchored) {
       var calc = el('div', 'card', null, el('div', 'sec', '餘額計算'));
       var calcRows = el('div', 'list');
