@@ -86,8 +86,8 @@ h3{font-size:16px;margin:28px 0 8px}
   // 資料網址＝owner-api 的部署（跟屋主頁同一個）
   var API = 'https://script.google.com/macros/s/AKfycbzXqsY8hYsoD_nWPId5rrSx54TZQIkJJDhsdz5gAz9s6y2GTSceaMKBF6AqZGiyku4lEA/exec';
   var MAX = 3, LIMIT = 330000;
-  // 客戶登入開放了沒（/login/）。false＝只認連結碼，跟以前一樣；開放那天改成 true 再發布
-  var PORTAL = false;
+  // 客戶登入開放了沒（/login/）。2026-12-31 開放。改回 false 再發布＝只認連結碼，跟開放前一樣
+  var PORTAL = true;
   var T = {
     en: { name: 'EN', back: 'My account', signIn: 'Sign in', title: 'Report a repair', loading: 'Loading…', warn: 'Fire, gas smell or danger? Call 911 first. If water is running, turn off the valve if you can.',
       kind: 'What needs repair?', kinds: { plumbing: 'Plumbing / toilet', hvac: 'AC / heating', appliance: 'Appliance', electric: 'Electrical / lights', lock: 'Lock / door', pest: 'Pests', internet: 'Internet', other: 'Something else' },
