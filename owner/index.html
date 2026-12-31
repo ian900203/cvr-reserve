@@ -428,7 +428,8 @@ button.mon{width:100%;background:none;border-left:0;border-right:0;border-bottom
     foot.appendChild(el('b', null, 'Campus Vacation Rental'));
     foot.appendChild(document.createTextNode(' 團隊。'));
     foot.appendChild(el('br'));
-    foot.appendChild(document.createTextNode('此連結僅供您本人使用，請勿轉傳。'));
+    // 用連結碼開的才講「連結」；登入進來的沒有連結可以轉傳，換一句（2026-12-31）
+    foot.appendChild(document.createTextNode(signedIn ? '本頁內容僅供您本人查閱。' : '此連結僅供您本人使用，請勿轉傳。'));
     nodes.push(foot);
     show(nodes);
     try { decorate(d, rows); } catch (e) { /* 電腦版多出來的部分失敗，不影響原本的內容：維持原本的單欄 */ }
