@@ -154,8 +154,8 @@ button.mon{width:100%;background:none;border-left:0;border-right:0;border-bottom
 (function () {
   'use strict';
   var API = 'https://script.google.com/macros/s/AKfycbzXqsY8hYsoD_nWPId5rrSx54TZQIkJJDhsdz5gAz9s6y2GTSceaMKBF6AqZGiyku4lEA/exec';
-  // 客戶登入開放了沒（/login/）。false＝只認連結碼，跟以前一樣；開放那天改成 true 再發布
-  var PORTAL = false;
+  // 客戶登入開放了沒（/login/）。2026-12-31 開放。改回 false 再發布＝只認連結碼，跟開放前一樣
+  var PORTAL = true;
   var out = document.getElementById('out');
 
   function el(tag, cls, text) {
